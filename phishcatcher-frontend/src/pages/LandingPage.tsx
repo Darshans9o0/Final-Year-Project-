@@ -294,7 +294,10 @@ export default function PhisGuardLanding() {
   <span className="relative">Get Started</span>
 </button>
 
-          <button className="rounded-full border border-teal-300/30 bg-white/[0.04] px-9 py-4 text-base font-semibold text-white backdrop-blur-md transition-all hover:border-teal-300/60 hover:bg-white/[0.09] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-300">
+          <button
+            onClick={() => navigate("/learn-more")}
+            className="rounded-full border border-teal-300/30 bg-white/[0.04] px-9 py-4 text-base font-semibold text-white backdrop-blur-md transition-all hover:border-teal-300/60 hover:bg-white/[0.09] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+          >
             Learn more
           </button>
         </div>
