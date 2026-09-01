@@ -2,17 +2,6 @@ const AppError = require("./AppError");
 
 const ALLOWED_PROTOCOLS = new Set(["http:", "https:"]);
 
-/**
- * Validates and normalizes a user-submitted URL string.
- *
- * - Trims whitespace, defaults to "https://" when no scheme is given.
- * - Rejects anything that isn't http/https (no file:, javascript:, data:, ftp:, etc).
- * - Rejects malformed input, empty hostnames, and obviously-too-long strings.
- * - Lowercases + strips a trailing dot from the hostname for consistent comparisons.
- *
- * Returns { raw, normalizedUrl, urlObject, hostname, protocol }.
- * Throws AppError(400) on anything invalid.
- */
 function validateAndNormalizeUrl(input) {
   if (typeof input !== "string" || input.trim().length === 0) {
     throw new AppError("A URL is required.", 400, "INVALID_URL");
@@ -24,7 +13,6 @@ function validateAndNormalizeUrl(input) {
     throw new AppError("URL is too long.", 400, "INVALID_URL");
   }
 
-  // Add a scheme if the user pasted a bare domain like "example.com".
   if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(candidate)) {
     candidate = `https://${candidate}`;
   }

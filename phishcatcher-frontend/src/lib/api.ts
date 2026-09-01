@@ -1,14 +1,8 @@
-/**
- * Client for the PhishCatcher Node.js backend (`Backend/`). The only place
- * in the frontend that knows the API's base URL and request/response
- * shapes — scanning, auth, and scan history all go through `requestJson`.
- */
-
 const API_BASE_URL: string =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, "") ||
   "http://localhost:5000";
 
-const REQUEST_TIMEOUT_MS = 25_000; // a bit above the backend's own REQUEST_TIMEOUT_MS (20s)
+const REQUEST_TIMEOUT_MS = 25_000;
 
 export type Verdict = "phishing" | "legitimate";
 export type RiskLevel = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
@@ -46,8 +40,8 @@ export interface ScanResult {
   scannedAt: string;
   processingTimeMs: number;
   prediction: Verdict;
-  confidence: number; // 0..100
-  riskScore: number; // 0..100
+  confidence: number;
+  riskScore: number;
   riskLevel: RiskLevel;
   recommendation: string;
   suspiciousFactors: string[];
@@ -55,7 +49,6 @@ export interface ScanResult {
   domainAnalysis: AnalysisSection;
   contentAnalysis: AnalysisSection;
   mlModel: MlModelResult;
-  /** Present when a valid token was sent — true if the scan was saved to the user's history. */
   savedToHistory?: boolean;
 }
 
@@ -119,12 +112,6 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * Shared fetch wrapper: timeout via AbortController, JSON parsing, and a
- * consistent ApiError for any non-`{success:true}` response, malformed
- * body, or network/timeout failure. Every function below is a thin
- * wrapper around this.
- */
 async function requestJson<T>(
   path: string,
   { signal, ...init }: RequestInit & { signal?: AbortSignal } = {}
@@ -132,7 +119,6 @@ async function requestJson<T>(
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  // Let an external abort (e.g. component unmount) cancel the request too.
   const onExternalAbort = () => controller.abort();
   signal?.addEventListener("abort", onExternalAbort);
 
@@ -147,7 +133,6 @@ async function requestJson<T>(
     try {
       body = await response.json();
     } catch {
-      // non-JSON response (e.g. a proxy error page) — fall through, body stays null
     }
 
     if (!response.ok || !body || body.success !== true) {
@@ -177,12 +162,6 @@ function authHeader(token?: string | null): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-/**
- * Scans a URL via POST /api/scan. Works with or without a token — pass
- * `token` when the user is logged in so the backend saves the scan to
- * their history (`result.savedToHistory`); omit it (or pass null/undefined)
- * for a normal anonymous scan, which behaves exactly as before.
- */
 export function scanUrl(url: string, token?: string | null, signal?: AbortSignal): Promise<ScanResult> {
   return requestJson<ScanResult>("/api/scan", {
     method: "POST",

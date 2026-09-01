@@ -1,8 +1,5 @@
 const logger = require("../utils/logger");
 
-/**
- * 404 handler for unmatched routes. Must be mounted after all routes.
- */
 function notFound(req, res, next) {
   res.status(404).json({
     success: false,
@@ -10,15 +7,8 @@ function notFound(req, res, next) {
   });
 }
 
-/**
- * Centralized error handler. Must be mounted last, with 4 args so Express
- * recognizes it as an error middleware.
- */
-// eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
   if (res.headersSent) {
-    // A response (e.g. the request-timeout guard) already went out; hand
-    // off to Express's default handler, which just closes the connection.
     return next(err);
   }
 

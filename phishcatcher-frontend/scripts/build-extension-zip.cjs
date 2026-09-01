@@ -1,12 +1,3 @@
-/**
- * Packages the existing Chrome extension (../extension) into a downloadable
- * ZIP served as a static asset (public/phishcatcher-extension.zip), so the
- * "Add Extension" button can offer it via a plain same-origin download.
- *
- * Does NOT duplicate or modify the extension source — it zips the real
- * folder as-is. Runs automatically before `dev`/`build` (see package.json)
- * so the ZIP can never go stale relative to extension/.
- */
 const fs = require("fs");
 const path = require("path");
 const { ZipArchive } = require("archiver");
@@ -46,12 +37,6 @@ function main() {
 
   archive.pipe(output);
 
-  // Explicit allowlist rather than "zip the whole folder" — extension/ also
-  // holds store-assets/ (Web Store screenshots/listing copy, ~600KB, not
-  // part of the runtime extension) and icons/icon.svg (the source the PNGs
-  // were rendered from). Shipping only what Chrome actually loads keeps the
-  // package small and means a future non-runtime file added to extension/
-  // doesn't silently end up in what users download.
   const rootFiles = ["manifest.json", "popup.html", "popup.js", "popup.css"];
   for (const file of rootFiles) {
     const filePath = path.join(EXTENSION_DIR, file);

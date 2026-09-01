@@ -1,22 +1,6 @@
-"""
-Lexical/URL-based feature extraction for phishing URL detection.
-
-This module is the single source of truth for turning a raw URL string into
-a fixed-length numeric feature vector. It is imported by BOTH
-`training/train.py` (to build the training matrix) and `app/predictor.py`
-(to score a live request), so the two paths can never drift apart — that
-consistency is the whole point of keeping this in its own module.
-
-No network calls, no state, no side effects: pure string -> features.
-"""
-
 import ipaddress
 import math
 from urllib.parse import urlsplit, parse_qs
-
-# --- reference lists (kept intentionally simple/manual, mirroring the
-# equivalent heuristics on the Node.js side, rather than pulling in a full
-# public-suffix-list dependency) -------------------------------------------
 
 SUSPICIOUS_KEYWORDS = [
     "verify", "secure", "account", "update", "confirm", "login", "signin",
@@ -37,8 +21,6 @@ HIGH_ABUSE_TLDS = {
 
 SPECIAL_CHARS = set('!"#$%&\'()*+,;<=>?[]^`{|}~')
 
-# Fixed, ordered feature names. train.py and predictor.py both rely on this
-# exact order — never reorder or remove an entry without retraining.
 FEATURE_NAMES = [
     "url_length",
     "domain_length",
@@ -72,23 +54,11 @@ FEATURE_NAMES = [
 
 
 def _safe_split(url: str):
-    """
-    Splits a URL into its parts without silently inventing a scheme. Most
-    lexical URL datasets contain bare domains ("example.com/path") with no
-    "http://" prefix; urlsplit() would otherwise dump the whole thing into
-    `.path` and leave `.hostname` empty. Prefixing "//" (not a fabricated
-    scheme) makes urlsplit treat it as network-location-first, which
-    correctly recovers the hostname whether or not a scheme was present.
-    """
     raw = url.strip()
     try:
         parts = urlsplit(raw) if "://" in raw else urlsplit("//" + raw.lstrip("/"))
         hostname = (parts.hostname or "").lower()
     except ValueError:
-        # Malformed input urlsplit refuses to parse (e.g. stray "[" / "]"
-        # that looks like an invalid bracketed IPv6 host). Fall back to an
-        # empty parse rather than propagating — a garbled URL should just
-        # score as "no recognizable structure", never crash the pipeline.
         parts = urlsplit("")
         hostname = ""
     return parts, hostname
@@ -115,21 +85,12 @@ def _is_ip_host(hostname: str) -> bool:
 
 
 def extract_features(url: str) -> dict:
-    """
-    Extracts a fixed set of lexical/structural features from a raw URL
-    string. Returns a dict keyed by FEATURE_NAMES. Never raises on
-    malformed input — worst case, most features come back as 0/False.
-    """
     if not isinstance(url, str) or not url.strip():
         return {name: 0 for name in FEATURE_NAMES}
 
     try:
         return _extract_features_unsafe(url)
     except Exception:
-        # Defense in depth on top of _safe_split's own handling — a truly
-        # pathological input (this runs against both a training CSV of
-        # hundreds of thousands of scraped URLs and live user input) should
-        # degrade to "no recognizable structure", never take the pipeline down.
         return {name: 0 for name in FEATURE_NAMES}
 
 
@@ -156,9 +117,6 @@ def _extract_features_unsafe(url: str) -> dict:
 
     matched_keywords = [kw for kw in SUSPICIOUS_KEYWORDS if kw in raw.lower()]
 
-    # A legitimate scheme contributes exactly one "//" (right after the
-    # colon). Any extra "//" beyond that is a classic disguised-destination
-    # / open-redirect pattern, e.g. "trusted.com//evil.com".
     expected_double_slashes = 1 if has_scheme else 0
     has_double_slash_redirect = raw.count("//") > expected_double_slashes
 
@@ -166,7 +124,7 @@ def _extract_features_unsafe(url: str) -> dict:
     try:
         port = parts.port
     except ValueError:
-        port = None  # non-numeric/invalid port in a malformed URL
+        port = None
 
     features = {
         "url_length": len(raw),
@@ -203,10 +161,8 @@ def _extract_features_unsafe(url: str) -> dict:
 
 
 def features_to_vector(features: dict) -> list:
-    """Orders a feature dict into a list matching FEATURE_NAMES exactly."""
     return [features.get(name, 0) for name in FEATURE_NAMES]
 
 
 def extract_feature_vector(url: str) -> list:
-    """Convenience wrapper: raw URL string straight to an ordered numeric vector."""
     return features_to_vector(extract_features(url))

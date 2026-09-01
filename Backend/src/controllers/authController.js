@@ -25,9 +25,6 @@ async function register(req, res, next) {
     try {
       user = await User.create({ email, passwordHash, name });
     } catch (err) {
-      // Duplicate-key race (two registrations for the same email landing
-      // at once) — the findOne check above can't fully prevent this, the
-      // unique index is the real guarantee.
       if (err && err.code === 11000) {
         throw new AppError("An account with this email already exists.", 409, "EMAIL_ALREADY_EXISTS");
       }
@@ -46,8 +43,6 @@ async function login(req, res, next) {
     const { email, password } = validateLogin(req.body);
 
     const user = await User.findOne({ email }).select("+passwordHash");
-    // Same generic message whether the email doesn't exist or the password
-    // is wrong — don't let login responses reveal which emails are registered.
     if (!user) {
       throw new AppError("Invalid email or password.", 401, "INVALID_CREDENTIALS");
     }

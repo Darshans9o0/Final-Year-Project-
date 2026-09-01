@@ -21,9 +21,6 @@ const config = {
     .filter(Boolean),
 
   ml: (() => {
-    // ML_SERVICE_URL is the ML service's BASE URL (e.g. "http://localhost:8000"),
-    // not a specific endpoint — request paths are appended in code (mlService.js)
-    // so the same base can serve /predict, /health, etc.
     const baseUrl = (process.env.ML_SERVICE_URL || "http://localhost:8000").replace(/\/+$/, "");
     return {
       baseUrl,
@@ -52,21 +49,13 @@ const config = {
   },
 
   mongodb: {
-    // Empty means "no database configured" — auth/history routes respond
-    // 503 rather than the app failing to start (core scanning must keep
-    // working with or without a database).
     uri: process.env.MONGODB_URI || "",
   },
 
   jwt: (() => {
     let secret = process.env.JWT_SECRET;
     if (!secret) {
-      // No fixed fallback string on purpose — a predictable default secret
-      // is a real vulnerability if it ever ends up in production. A random
-      // one is generated instead; it just means tokens don't survive a
-      // restart until JWT_SECRET is actually set.
       secret = crypto.randomBytes(48).toString("hex");
-      // eslint-disable-next-line no-console
       console.warn(
         "[config] JWT_SECRET is not set — using a random secret for this process only. " +
           "Set JWT_SECRET in .env for tokens that survive a restart."

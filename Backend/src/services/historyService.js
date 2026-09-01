@@ -11,19 +11,7 @@ function withTimeout(promise, ms) {
   ]);
 }
 
-/**
- * Persists a completed scan under a user. Best-effort and non-blocking by
- * design: called as a side effect of POST /api/scan after scanService has
- * already produced the response, so a database hiccup here must never fail
- * or meaningfully delay the scan result itself. Returns the saved doc, or
- * null on any failure.
- */
 async function saveScan(userId, scanResult) {
-  // Check the connection state before attempting the write — with
-  // bufferCommands disabled a doomed write still has to run out MongoDB
-  // driver server-selection retries (several seconds) before rejecting, so
-  // skipping outright when we already know we're disconnected keeps this
-  // truly non-blocking instead of just "non-fatal but slow."
   if (mongoose.connection.readyState !== 1) {
     logger.warn(`Skipped saving scan history for user ${userId}: database not connected.`);
     return null;
@@ -42,9 +30,6 @@ async function saveScan(userId, scanResult) {
     isFallback: Boolean(scanResult.mlModel?.isFallback),
     scannedAt: scanResult.scannedAt || new Date(),
   });
-  // If the timeout wins the race below, this write may still complete (or
-  // fail) later in the background — swallow that so it never surfaces as
-  // an unhandled rejection.
   createPromise.catch(() => {});
 
   try {
@@ -73,7 +58,6 @@ function toPublicScan(scan) {
   };
 }
 
-/** Returns only the requesting user's own scans — never another user's. */
 async function getHistory(userId, { page = 1, limit = 20 } = {}) {
   const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 20, 1), 100);
   const safePage = Math.max(parseInt(page, 10) || 1, 1);

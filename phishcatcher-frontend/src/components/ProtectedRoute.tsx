@@ -2,12 +2,6 @@ import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-/**
- * Guards a route behind login. While a stored session is still being
- * validated (isLoading), renders nothing rather than bouncing to /login
- * and immediately back. Remembers where the user was headed so LoginPage
- * can send them back after a successful login.
- */
 export default function ProtectedRoute({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
   const location = useLocation();

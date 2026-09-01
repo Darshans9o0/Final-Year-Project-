@@ -1,8 +1,5 @@
 const AppError = require("./AppError");
 
-// Deliberately simple (matches validateUrl.js's approach elsewhere in this
-// codebase) — good enough to reject obvious garbage, not a full RFC 5322
-// parser.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
 

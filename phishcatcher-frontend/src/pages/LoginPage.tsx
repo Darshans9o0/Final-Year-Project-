@@ -7,12 +7,6 @@ interface LocationState {
   from?: { pathname: string };
 }
 
-/**
- * Same visual language as the login modal this replaces on LandingPage
- * (glassy panel, teal/cyan gradient button, #04121c ground) — now a real,
- * navigable route so ProtectedRoute can send unauthenticated users here
- * and back to where they were headed.
- */
 export default function LoginPage() {
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -25,7 +19,6 @@ export default function LoginPage() {
 
   const redirectTarget = (location.state as LocationState | null)?.from?.pathname || "/scanner";
 
-  // Already logged in (e.g. navigated here directly) — bounce onward instead of showing the form.
   useEffect(() => {
     if (isAuthenticated) navigate(redirectTarget, { replace: true });
   }, [isAuthenticated, navigate, redirectTarget]);

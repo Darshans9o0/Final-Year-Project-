@@ -1,13 +1,3 @@
-"""
-FastAPI service exposing the phishing-URL Random Forest model.
-
-    POST /predict   { "url": "https://example.com" } -> prediction + probability
-    GET  /health     liveness + whether the model is actually loaded
-
-Run:
-    venv/Scripts/uvicorn.exe app.main:app --host 0.0.0.0 --port 8000
-"""
-
 import logging
 
 from fastapi import FastAPI, HTTPException
@@ -25,8 +15,6 @@ app = FastAPI(
     version="1.0.0",
 )
 
-# Independent service — CORS wide open for now since only the Node.js
-# backend (not the browser) is expected to call this directly.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -51,7 +39,7 @@ def predict(request: PredictRequest):
     except ModelNotLoadedError as exc:
         logger.error(str(exc))
         raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except Exception as exc:  # feature extraction/prediction should not throw, but never 500 silently
+    except Exception as exc:
         logger.exception("Prediction failed for URL: %s", request.url)
         raise HTTPException(status_code=500, detail=f"Prediction failed: {exc}") from exc
 

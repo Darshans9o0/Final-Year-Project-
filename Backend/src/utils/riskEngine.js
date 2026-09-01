@@ -1,13 +1,3 @@
-/**
- * Turns the ML prediction + heuristic analysis results into a single
- * user-facing risk score (0-100), risk level, and recommendation.
- *
- * Weighting: the ML model is the primary signal (it's the whole point of
- * the pipeline); the rule-based heuristic score acts as a corroborating/
- * dampening signal and is what carries the score when the ML service is
- * unreachable and mlResult.isFallback is true.
- */
-
 const RISK_LEVELS = [
   { level: "LOW", max: 25 },
   { level: "MEDIUM", max: 50 },
@@ -38,12 +28,6 @@ function recommendationFor(level, prediction) {
   }
 }
 
-/**
- * @param {{ probability: number, isFallback?: boolean }} mlResult - probability in [0,1] that the URL is phishing.
- * @param {{ score: number }} urlAnalysis - heuristic score in [0,100].
- * @param {{ score: number }} domainAnalysis - heuristic score in [0,100].
- * @param {{ score: number }} contentAnalysis - heuristic score in [0,100].
- */
 function calculateRisk({ mlResult, urlAnalysis, domainAnalysis, contentAnalysis }) {
   const heuristicComponents = [urlAnalysis?.score, domainAnalysis?.score, contentAnalysis?.score].filter(
     (v) => typeof v === "number" && !Number.isNaN(v)

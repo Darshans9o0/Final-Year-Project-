@@ -1,12 +1,3 @@
-/**
- * Zero-install local MongoDB for development/testing — downloads and runs a
- * real mongod binary (mongodb-memory-server) and prints its connection URI.
- * Not required if you already have MongoDB running somewhere; just point
- * MONGODB_URI at that instead and don't use this script.
- *
- * Usage: node scripts/start-dev-mongo.js
- * Data is in-memory/temp-dir only — it disappears when this process exits.
- */
 const { MongoMemoryServer } = require("mongodb-memory-server");
 
 async function main() {

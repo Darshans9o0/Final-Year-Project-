@@ -1,9 +1,5 @@
-// Reuses the existing Node.js backend's POST /api/scan (which itself calls
-// the Python ML service and the URL/domain/content analysis pipeline) — no
-// scanning/scoring logic is duplicated here, this file only calls the API
-// and renders whatever it returns.
 const API_BASE_URL = "http://localhost:4500";
-const REQUEST_TIMEOUT_MS = 25000; // a bit above the backend's own 20s request timeout
+const REQUEST_TIMEOUT_MS = 25000;
 
 const currentUrlElement = document.getElementById("currentUrl");
 const analyzeButton = document.getElementById("analyzeBtn");
@@ -25,7 +21,6 @@ const errorMessageEl = document.getElementById("errorMessage");
 
 let currentUrl = "";
 
-// Get current website
 chrome.tabs.query(
   {
     active: true,
@@ -46,8 +41,6 @@ chrome.tabs.query(
       currentUrlElement.textContent = currentUrl;
     }
 
-    // Internal browser pages (chrome://, chrome-extension://, about:, etc.)
-    // can't be scanned — the backend only accepts http/https URLs anyway.
     if (!/^https?:\/\//i.test(currentUrl)) {
       analyzeButton.disabled = true;
       statusElement.textContent = "This page can't be scanned";
@@ -126,7 +119,6 @@ async function analyzeWebsite() {
     try {
       body = await response.json();
     } catch {
-      // non-JSON response (e.g. a proxy error page) — body stays null
     }
 
     if (!response.ok || !body || body.success !== true) {

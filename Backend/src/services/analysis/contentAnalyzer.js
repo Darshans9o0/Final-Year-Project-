@@ -4,15 +4,6 @@ const logger = require("../../utils/logger");
 
 const LOGIN_KEYWORDS = ["password", "login", "signin", "sign in", "log in", "account verification"];
 
-/**
- * Fetches the page as raw HTML (SSRF-guarded, size/time capped) and runs
- * static markup analysis with cheerio. No JavaScript on the page is ever
- * executed — this only ever parses text.
- *
- * Best-effort: if the page can't be fetched (blocked, times out, 4xx/5xx,
- * not HTML), returns { available: false, reason } instead of throwing, so
- * a scan can still complete on URL + domain analysis alone.
- */
 async function analyzeContent(urlObject, hostname) {
   let fetched;
   try {
@@ -48,12 +39,10 @@ async function analyzeContent(urlObject, hostname) {
   const features = {};
   let score = 0;
 
-  // --- password fields / login forms ---
   const passwordFieldCount = $('input[type="password"]').length;
   features.passwordFieldCount = passwordFieldCount;
   features.hasLoginForm = passwordFieldCount > 0;
 
-  // --- forms that submit to a different domain than the page itself ---
   const externalFormActions = [];
   $("form").each((_, el) => {
     const action = $(el).attr("action");
@@ -64,7 +53,6 @@ async function analyzeContent(urlObject, hostname) {
         externalFormActions.push(actionUrl.hostname);
       }
     } catch {
-      /* relative/invalid action — ignore */
     }
   });
   features.externalFormActionCount = externalFormActions.length;
@@ -73,7 +61,6 @@ async function analyzeContent(urlObject, hostname) {
     reasons.push(`Login form submits to a different domain (${externalFormActions[0]})`);
   }
 
-  // --- iframes (esp. hidden ones) ---
   const iframes = $("iframe");
   features.iframeCount = iframes.length;
   let hiddenIframeCount = 0;
@@ -89,11 +76,9 @@ async function analyzeContent(urlObject, hostname) {
     reasons.push("Page contains hidden iframes");
   }
 
-  // --- favicon presence (rough signal only) ---
   const hasFavicon = $('link[rel*="icon"]').length > 0;
   features.hasFavicon = hasFavicon;
 
-  // --- external script density ---
   const scripts = $("script[src]");
   let externalScriptCount = 0;
   scripts.each((_, el) => {
@@ -102,12 +87,10 @@ async function analyzeContent(urlObject, hostname) {
       const scriptUrl = new URL(src, fetched.finalUrl);
       if (scriptUrl.hostname !== hostname) externalScriptCount += 1;
     } catch {
-      /* ignore */
     }
   });
   features.externalScriptCount = externalScriptCount;
 
-  // --- meta refresh redirect ---
   const metaRefresh = $('meta[http-equiv="refresh" i]').length > 0;
   features.hasMetaRefresh = metaRefresh;
   if (metaRefresh) {
@@ -115,7 +98,6 @@ async function analyzeContent(urlObject, hostname) {
     reasons.push("Page uses an immediate meta-refresh redirect");
   }
 
-  // --- login-keyword density in visible text/title ---
   const title = $("title").first().text().trim();
   const bodyTextSample = $("body").text().slice(0, 5000).toLowerCase();
   const matchedLoginKeywords = LOGIN_KEYWORDS.filter((kw) => bodyTextSample.includes(kw));
@@ -126,7 +108,6 @@ async function analyzeContent(urlObject, hostname) {
     reasons.push("Page presents a login form alongside credential-related text");
   }
 
-  // --- overall redirect count on the way to this page ---
   features.redirectCount = fetched.redirectCount;
   if (fetched.redirectCount >= 2) {
     score += 10;

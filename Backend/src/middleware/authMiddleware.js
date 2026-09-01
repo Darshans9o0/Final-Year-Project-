@@ -7,7 +7,6 @@ function extractToken(req) {
   return scheme === "Bearer" && token ? token : null;
 }
 
-/** For routes that must be authenticated (scan history, /me). */
 function requireAuth(req, res, next) {
   const token = extractToken(req);
   if (!token) {
@@ -22,12 +21,6 @@ function requireAuth(req, res, next) {
   }
 }
 
-/**
- * For routes that work with or without a logged-in user (POST /api/scan) —
- * attaches req.user when a valid token is present, otherwise proceeds
- * anonymously. Never rejects the request, so existing unauthenticated
- * callers (the Chrome extension, the current frontend) are unaffected.
- */
 function optionalAuth(req, res, next) {
   const token = extractToken(req);
   if (!token) return next();
@@ -35,8 +28,6 @@ function optionalAuth(req, res, next) {
     const payload = verifyToken(token);
     req.user = { id: payload.sub, email: payload.email };
   } catch {
-    // invalid/expired token on an optional route — proceed anonymously
-    // rather than failing a scan over a stale token.
   }
   next();
 }

@@ -13,14 +13,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { scanUrl } from "../lib/api";
 import { ApiError, useAuth } from "../context/AuthContext";
 
-/* ---------------------------------------------------------
-   PhishNet.AI — URL threat checker
-   Palette: void navy #0A0E16, panel #10151F, hairline #1E2733
-   accent cyan #33C7E0 (trust), accent red #FF5470 (threat)
-   Signature: live radar sweep on the URL field + a verdict
-   dial that "resolves" out of scanline noise.
---------------------------------------------------------- */
-
 type Stage = "idle" | "scanning";
 
 const SCAN_STEPS: string[] = [
@@ -56,9 +48,6 @@ export default function PhishNetApp() {
     setStage("scanning");
     setStepIndex(0);
 
-    // Real scan duration varies (content fetch/WHOIS/ML can each take a
-    // moment) — cycle the readout steps for as long as the request runs
-    // rather than assuming a fixed duration.
     let i = 0;
     timerRef.current = setInterval(() => {
       i = (i + 1) % SCAN_STEPS.length;
@@ -69,9 +58,6 @@ export default function PhishNetApp() {
     abortRef.current = controller;
 
     try {
-      // Passing the token (when logged in) makes the backend save this
-      // scan to the user's history; omitted entirely for an anonymous
-      // scan, which behaves exactly as before.
       const result = await scanUrl(trimmed, token, controller.signal);
       if (timerRef.current) clearInterval(timerRef.current);
       navigate("/website-analysis-result", { state: { result } });
@@ -115,7 +101,6 @@ export default function PhishNetApp() {
         }
       `}</style>
 
-      {/* ambient grid + glow */}
       <div className="absolute inset-0 grid-drift pointer-events-none" />
       <div
         className="absolute -top-40 left-1/2 -translate-x-1/2 w-[720px] h-[420px] rounded-full pointer-events-none"
@@ -124,7 +109,6 @@ export default function PhishNetApp() {
         }}
       />
 
-      {/* header */}
       <header className="relative z-10 flex items-center gap-2.5 px-6 sm:px-10 h-16 border-b border-[#1E2733]/80 backdrop-blur-sm">
         <div className="w-7 h-7 rounded-md bg-[#33C7E0]/10 border border-[#33C7E0]/30 flex items-center justify-center">
           <ScanLine className="w-4 h-4 text-[#33C7E0]" strokeWidth={2.25} />
@@ -158,7 +142,6 @@ export default function PhishNetApp() {
         </div>
       </header>
 
-      {/* main */}
       <main className="relative z-10 max-w-3xl mx-auto px-6 sm:px-10 pt-20 pb-24">
         <div className="mb-2 flex items-center gap-2 text-[11px] mono tracking-[0.2em] text-slate-500 uppercase">
           <ScanLine className="w-3.5 h-3.5 text-[#33C7E0]" />
@@ -176,7 +159,6 @@ export default function PhishNetApp() {
           <span className="text-[#FF5470] font-medium">phishing</span>.
         </p>
 
-        {/* input card */}
         <div className="relative rounded-2xl border border-[#1E2733] bg-[#10151F]/80 p-5 sm:p-6 shadow-[0_0_0_1px_rgba(255,255,255,0.02)]">
           <div
             className={`relative rounded-xl border overflow-hidden transition-colors duration-300 ${
@@ -224,7 +206,6 @@ export default function PhishNetApp() {
             </button>
           </div>
 
-          {/* scanning readout */}
           {stage === "scanning" && (
             <div className="mt-5 pt-4 border-t border-[#1E2733] fade-up">
               <div className="flex items-center gap-2 mono text-[12px] text-[#33C7E0]">
@@ -240,7 +221,6 @@ export default function PhishNetApp() {
             </div>
           )}
 
-          {/* error */}
           {error && (
             <div className="mt-5 pt-4 border-t border-[#1E2733] fade-up">
               <div className="flex items-start gap-2 rounded-lg bg-[#FF5470]/8 border border-[#FF5470]/20 px-3 py-2.5 text-[12.5px] text-[#FF9DAE]">
@@ -251,7 +231,6 @@ export default function PhishNetApp() {
           )}
         </div>
 
-        {/* footer trust strip */}
         <div className="mt-14 flex flex-wrap items-center gap-x-8 gap-y-3 text-[11.5px] text-slate-600 mono">
           <span className="flex items-center gap-1.5">
             <Lock className="w-3.5 h-3.5" /> TLS inspection

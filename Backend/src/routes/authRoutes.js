@@ -6,8 +6,6 @@ const requireDb = require("../middleware/requireDb");
 
 const router = express.Router();
 
-// Stricter than the general scan limiter — auth endpoints are a classic
-// brute-force/credential-stuffing target.
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 20,

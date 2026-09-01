@@ -7,7 +7,6 @@ interface AuthContextValue {
   user: AuthUser | null;
   token: string | null;
   isAuthenticated: boolean;
-  /** True only while restoring a session from localStorage on first load. */
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, name?: string) => Promise<void>;
@@ -20,7 +19,6 @@ function readStoredToken(): string | null {
   try {
     return localStorage.getItem(TOKEN_STORAGE_KEY);
   } catch {
-    // localStorage can throw in some contexts (private browsing, disabled storage)
     return null;
   }
 }
@@ -30,7 +28,6 @@ function writeStoredToken(token: string | null) {
     if (token) localStorage.setItem(TOKEN_STORAGE_KEY, token);
     else localStorage.removeItem(TOKEN_STORAGE_KEY);
   } catch {
-    // best-effort — auth still works for the current tab/session even if storage is blocked
   }
 }
 
@@ -39,8 +36,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Restore session on first load: validate any stored token against the
-  // backend rather than trusting it blindly (it may have expired).
   useEffect(() => {
     const stored = readStoredToken();
     if (!stored) {
@@ -97,5 +92,4 @@ export function useAuth(): AuthContextValue {
   return ctx;
 }
 
-// Re-exported so callers can catch auth errors without importing from lib/api directly.
 export { ApiError };

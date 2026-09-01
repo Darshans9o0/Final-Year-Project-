@@ -6,9 +6,6 @@ const { connectDB } = require("./config/db");
 let server;
 
 async function start() {
-  // Deliberately awaited but never fatal — see config/db.js: core URL
-  // scanning must keep working even if MongoDB is unreachable or
-  // unconfigured, only auth/scan-history depend on it.
   await connectDB();
 
   server = app.listen(config.port, () => {

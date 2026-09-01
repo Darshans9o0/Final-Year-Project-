@@ -2,21 +2,6 @@ import { ArrowLeft, Check, X, Minus, Circle, CircleAlert } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { AnalysisDetail, AnalysisSection, ScanResult } from "../lib/api";
 
-/* ---------------------------------------------------------
-   WebsiteAnalysisResult — terminal/readout aesthetic
-   Palette: near-black #0A0A0C, hairline #2E3238,
-   safe neon #39FF8C, threat neon #FF3B5C, amber glitch tick #FF3B5C/30
-   Font: monospace throughout — the whole page reads like a
-   printout from a scan tool, boxes drawn with real borders
-   instead of literal ASCII characters.
-   Signature: the notched terminal-window corner + the
-   flickering tick-rail running down the right edge.
-
-   Data comes from the real POST /api/scan response, passed via
-   `navigate("/website-analysis-result", { state: { result } })` from
-   ScannerPage — see src/lib/api.ts for the ScanResult shape.
---------------------------------------------------------- */
-
 const RISK_LEVEL_LABEL: Record<ScanResult["riskLevel"], string> = {
   LOW: "LOW",
   MEDIUM: "MEDIUM",
@@ -24,7 +9,6 @@ const RISK_LEVEL_LABEL: Record<ScanResult["riskLevel"], string> = {
   CRITICAL: "CRITICAL",
 };
 
-/** Tick-rail down the right edge — mostly idle, a few flagged red. */
 const TICK_PATTERN: boolean[] = [
   false, false, false, true, false, false, false, false, false, false,
   false, false, true, false, false, false, false, false, false, false,
@@ -114,7 +98,6 @@ export default function WebsiteAnalysisResult() {
         className="relative w-full max-w-2xl bg-[#0A0A0C] border border-[#2E3238]"
         style={{ clipPath: "polygon(36px 0, 100% 0, 100% 100%, 0 100%, 0 36px)" }}
       >
-        {/* right tick-rail */}
         <div className="hidden sm:flex absolute -right-5 top-10 bottom-10 w-4 flex-col justify-between">
           {TICK_PATTERN.map((flagged, i) => (
             <span
@@ -126,7 +109,6 @@ export default function WebsiteAnalysisResult() {
         </div>
 
         <div className="px-7 sm:px-10 py-8 sm:py-10">
-          {/* back link */}
           <button
             onClick={() => navigate("/")}
             className="group inline-flex items-center gap-2 text-[13px] text-slate-400 hover:text-slate-100 transition-colors mb-10"
@@ -135,7 +117,6 @@ export default function WebsiteAnalysisResult() {
             Back TO Home
           </button>
 
-          {/* heading */}
           <div className="text-center mb-8">
             <p className="text-[12px] tracking-[0.35em] text-slate-500 uppercase mb-6">
               Website Analysis
@@ -170,13 +151,11 @@ export default function WebsiteAnalysisResult() {
             </div>
           </div>
 
-          {/* url box */}
           <div className="border border-[#2E3238] px-5 py-4 mb-6">
             <p className="text-[10px] tracking-[0.25em] text-slate-500 uppercase mb-1.5">URL</p>
             <p className="text-[14px] text-slate-100 break-all">{result.url}</p>
           </div>
 
-          {/* category boxes */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-9">
             {categories.map((cat) => {
               const available = cat.section.available;
@@ -215,7 +194,6 @@ export default function WebsiteAnalysisResult() {
             })}
           </div>
 
-          {/* recommendation */}
           <div
             className="flex items-start gap-2.5 px-4 py-3.5 mb-9 border"
             style={{
@@ -227,7 +205,6 @@ export default function WebsiteAnalysisResult() {
             <p className="text-[13px] text-slate-300 leading-relaxed">{result.recommendation}</p>
           </div>
 
-          {/* suspicious factors */}
           {result.suspiciousFactors.length > 0 && (
             <div className="mb-9">
               <p className="text-[13px] font-semibold text-slate-200 tracking-wide mb-3">
@@ -244,7 +221,6 @@ export default function WebsiteAnalysisResult() {
             </div>
           )}
 
-          {/* detection details */}
           <p className="text-[13px] font-semibold text-slate-200 tracking-wide mb-4">
             Detection Details
           </p>
@@ -254,7 +230,6 @@ export default function WebsiteAnalysisResult() {
             <SectionDetails title="Content Analysis" section={result.contentAnalysis} />
           </div>
 
-          {/* action */}
           <div className="flex justify-center">
             <button
               onClick={() => navigate("/scanner")}

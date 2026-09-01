@@ -1,5 +1,3 @@
-/* Minimal logger. Swap for pino/winston later without touching call sites. */
-
 function timestamp() {
   return new Date().toISOString();
 }

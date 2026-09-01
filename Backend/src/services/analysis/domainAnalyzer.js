@@ -3,10 +3,6 @@ const dns = require("dns").promises;
 const { lookupDomainWhois } = require("../../utils/whoisClient");
 const logger = require("../../utils/logger");
 
-/**
- * Extracts the registrable domain (very small eTLD+1 approximation — good
- * enough for the common case; not a full public-suffix-list implementation).
- */
 function getRegistrableDomain(hostname) {
   if (net.isIP(hostname)) return hostname;
   const labels = hostname.split(".");
@@ -14,14 +10,6 @@ function getRegistrableDomain(hostname) {
   return labels.slice(-2).join(".");
 }
 
-/**
- * Resolves via `fn`, distinguishing "queried successfully and found nothing"
- * (ok: true, records: []) from "the query itself failed" (ok: false). Some
- * sandboxed/restricted network environments only permit `dns.lookup`
- * (OS resolver) and block raw `dns.resolve*` queries (direct port-53
- * lookups) — in that case we must not treat the failure as "no such
- * record", or every domain gets penalized regardless of reality.
- */
 async function safeResolve(fn, hostname) {
   try {
     const records = await fn(hostname);
@@ -39,10 +27,6 @@ async function analyzeDomain(hostname) {
   const features = {};
   let score = 0;
 
-  // `dns.lookup` goes through the OS resolver (getaddrinfo) and is the same
-  // path used to actually connect to the host, so it's the authoritative
-  // "does this resolve at all" signal — more reliable across environments
-  // than raw `dns.resolve4`, which some networks block outright.
   const lookupResult = isIpHost
     ? { ok: true, records: [{ address: hostname }] }
     : await safeResolve((h) => dns.lookup(h, { all: true }), hostname);
@@ -58,7 +42,7 @@ async function analyzeDomain(hostname) {
         }),
   ]);
 
-  features.hasARecord = lookupResult.ok ? lookupResult.records.length > 0 : null; // null = unknown
+  features.hasARecord = lookupResult.ok ? lookupResult.records.length > 0 : null;
   if (lookupResult.ok && !features.hasARecord) {
     score += 20;
     reasons.push("Domain does not resolve to any IP address");
@@ -87,8 +71,6 @@ async function analyzeDomain(hostname) {
       }
     }
   } else if (!isIpHost) {
-    // Missing WHOIS data is a weak signal, not a strong one — many
-    // legitimate domains use privacy-protected/registrar-restricted WHOIS.
     score += 5;
     reasons.push("Domain registration details could not be verified (WHOIS unavailable)");
   }

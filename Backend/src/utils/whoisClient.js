@@ -24,7 +24,6 @@ function queryWhois(server, query, timeoutMs) {
     socket.on("connect", () => socket.write(`${query}\r\n`));
     socket.on("data", (chunk) => {
       data += chunk.toString("utf8");
-      // Bound response size so a misbehaving server can't exhaust memory.
       if (data.length > 100_000) socket.destroy();
     });
     socket.on("end", () => finish(null, data));
@@ -78,11 +77,6 @@ function parseWhois(raw) {
   };
 }
 
-/**
- * Best-effort WHOIS lookup for a registrable domain (e.g. "example.com").
- * Never throws — returns { available: false, reason } on any failure so
- * callers can treat domain-age data as optional enrichment.
- */
 async function lookupDomainWhois(domain) {
   const timeoutMs = config.whois.timeoutMs;
   try {

@@ -1,5 +1,3 @@
-"""Pydantic request/response models for the FastAPI service."""
-
 from typing import List, Optional
 
 from pydantic import BaseModel, Field
@@ -15,12 +13,9 @@ class FeatureImportance(BaseModel):
 
 
 class PredictResponse(BaseModel):
-    # Core contract from the task spec.
     prediction: str = Field(..., description='"legitimate" or "phishing"')
     probability: float = Field(..., description="Model's confidence in the predicted class, 0..1")
 
-    # Extra fields — superset kept for the upcoming Node.js integration
-    # (src/services/mlService.js expects exactly these names).
     probability_phishing: float = Field(..., description="Raw model probability that the URL is phishing, 0..1")
     confidence: float = Field(..., description="Alias of `probability` — confidence in the predicted class")
     model_version: str

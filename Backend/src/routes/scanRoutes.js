@@ -18,14 +18,8 @@ const scanLimiter = rateLimit({
   },
 });
 
-// optionalAuth: unauthenticated requests behave exactly as before (Chrome
-// extension, public scanner page); a logged-in caller additionally gets
-// the scan saved to their history — see scanController.postScan.
 router.post("/scan", scanLimiter, optionalAuth, postScan);
 
-// requireDb + requireAuth: history is meaningless without both a database
-// and a known user, so this route fails clearly (503 / 401) rather than
-// the core scan route, which never depends on either.
 router.get("/scan/history", requireDb, requireAuth, getScanHistory);
 
 module.exports = router;

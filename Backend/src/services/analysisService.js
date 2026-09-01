@@ -3,12 +3,6 @@ const { analyzeDomain } = require("./analysis/domainAnalyzer");
 const { analyzeContent } = require("./analysis/contentAnalyzer");
 const logger = require("../utils/logger");
 
-/**
- * Runs URL, domain, and content analysis. URL analysis is synchronous/local
- * and can't fail. Domain and content analysis touch the network, so they
- * run concurrently and are individually best-effort — one failing never
- * fails the whole scan.
- */
 async function runAnalysis({ urlObject, hostname }) {
   const urlAnalysis = analyzeUrl(urlObject);
 

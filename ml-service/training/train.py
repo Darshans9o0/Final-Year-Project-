@@ -1,18 +1,3 @@
-"""
-Trains the Random Forest phishing-URL classifier from scratch.
-
-Pipeline:
-    raw CSV (url, label) -> clean/dedupe -> data/dataset.csv
-    -> feature extraction (app.feature_extractor, shared with prediction)
-    -> train/test split -> RandomForestClassifier
-    -> evaluation (accuracy/precision/recall/F1/confusion matrix,
-       train-vs-test gap as an overfitting check)
-    -> model/random_forest.joblib + model/metadata.json + model/metrics.json
-
-Run from the ml-service/ directory:
-    venv/Scripts/python.exe training/train.py
-"""
-
 import argparse
 import csv
 import json
@@ -37,24 +22,17 @@ from sklearn.metrics import (
 from sklearn.model_selection import train_test_split
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))  # so `app.feature_extractor` is importable when run as a script
+sys.path.insert(0, str(ROOT))
 
-from app.feature_extractor import FEATURE_NAMES, extract_feature_vector  # noqa: E402
+from app.feature_extractor import FEATURE_NAMES, extract_feature_vector
 
-LABEL_MAP = {"good": 0, "bad": 1}  # 0 = Legitimate, 1 = Phishing/malicious
+LABEL_MAP = {"good": 0, "bad": 1}
 
 
 def load_and_clean(raw_csv: Path) -> pd.DataFrame:
-    """
-    Parses the raw "url,label" CSV by splitting on the LAST comma rather
-    than the first. A handful of source URLs contain unescaped literal
-    commas (e.g. in query strings), which breaks a naive `split(",")` /
-    `pandas.read_csv` — but the label field ("good"/"bad") never contains a
-    comma, so `rpartition(",")` recovers every row correctly.
-    """
     rows = []
     with open(raw_csv, encoding="utf-8", errors="replace") as f:
-        reader = csv.reader([next(f)])  # header, unused
+        reader = csv.reader([next(f)])
         for line in f:
             line = line.rstrip("\n\r")
             if not line:
@@ -89,7 +67,7 @@ def evaluate(model, X, y, split_name: str) -> dict:
         "precision": precision_score(y, preds, zero_division=0),
         "recall": recall_score(y, preds, zero_division=0),
         "f1": f1_score(y, preds, zero_division=0),
-        "confusion_matrix": confusion_matrix(y, preds).tolist(),  # [[TN, FP], [FN, TP]]
+        "confusion_matrix": confusion_matrix(y, preds).tolist(),
     }
     print(f"\n--- {split_name} metrics ---")
     print(f"Accuracy:  {metrics['accuracy']:.4f}")
@@ -126,7 +104,6 @@ def main():
     print("PhishCatcher — Random Forest training")
     print("=" * 70)
 
-    # 1) Load + clean --------------------------------------------------
     df = load_and_clean(Path(args.raw_csv))
     if args.sample_size and args.sample_size < len(df):
         df, _ = train_test_split(
@@ -143,17 +120,14 @@ def main():
     df.to_csv(dataset_out, index=False)
     print(f"Saved cleaned dataset -> {dataset_out}")
 
-    # 2) Feature extraction ---------------------------------------------
     X = build_feature_matrix(df["url"])
     y = df["label"].to_numpy()
 
-    # 3) Train/test split -------------------------------------------------
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=args.test_size, random_state=args.random_state, stratify=y
     )
     print(f"\nTrain size: {len(X_train)}, Test size: {len(X_test)}")
 
-    # 4) Train Random Forest ----------------------------------------------
     class_weight = None if args.class_weight == "none" else "balanced"
     model = RandomForestClassifier(
         n_estimators=args.n_estimators,
@@ -168,7 +142,6 @@ def main():
     print(f"\nTrained RandomForestClassifier in {time.time() - t0:.1f}s "
           f"(n_estimators={args.n_estimators}, max_depth={args.max_depth})")
 
-    # 5) Evaluate + overfitting check --------------------------------------
     train_metrics = evaluate(model, X_train, y_train, "TRAIN")
     test_metrics = evaluate(model, X_test, y_test, "TEST")
 
@@ -186,7 +159,6 @@ def main():
     for name, importance in importances[:10]:
         print(f"  {name:<28} {importance:.4f}")
 
-    # 6) Save model + metadata --------------------------------------------
     model_dir = Path(args.model_dir)
     model_dir.mkdir(parents=True, exist_ok=True)
     model_path = model_dir / "random_forest.joblib"

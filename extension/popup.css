@@ -96,8 +96,6 @@ h1 {
   display: none !important;
 }
 
-/* ---------------- Result card ---------------- */
-
 .result-card {
   margin-top: 18px;
   padding: 16px;
@@ -221,8 +219,6 @@ h1 {
 .reasons-list li {
   margin-bottom: 3px;
 }
-
-/* ---------------- Error card ---------------- */
 
 .error-card {
   margin-top: 18px;

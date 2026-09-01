@@ -4,13 +4,6 @@ import { ArrowLeft, LogOut, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { ApiError, fetchScanHistory, type RiskLevel, type ScanHistoryItem } from "../lib/api";
 
-/* ---------------------------------------------------------
-   ScanHistoryPage — same terminal/readout aesthetic as
-   WebsiteAnalysisResult (near-black ground, hairline borders,
-   safe/threat neon accents), listing this user's past scans
-   via the authenticated GET /api/scan/history endpoint.
---------------------------------------------------------- */
-
 const RISK_LEVEL_COLOR: Record<RiskLevel, string> = {
   LOW: "#39FF8C",
   MEDIUM: "#FFD166",

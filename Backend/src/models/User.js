@@ -12,7 +12,7 @@ const userSchema = new mongoose.Schema(
     passwordHash: {
       type: String,
       required: true,
-      select: false, // never returned by default queries
+      select: false,
     },
     name: {
       type: String,

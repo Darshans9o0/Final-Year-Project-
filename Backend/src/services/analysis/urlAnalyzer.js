@@ -1,9 +1,3 @@
-/**
- * Pure, static, lexical analysis of the URL string itself — no network
- * calls. Produces both machine-friendly features (for the ML service) and
- * human-friendly details/reasons (for the response).
- */
-
 const SUSPICIOUS_KEYWORDS = [
   "verify", "secure", "account", "update", "confirm", "login", "signin",
   "banking", "wallet", "password", "webscr", "suspend", "unlock", "invoice",
@@ -35,28 +29,24 @@ function analyzeUrl(urlObject) {
   const features = {};
   let score = 0;
 
-  // --- length ---
   features.urlLength = fullUrl.length;
   if (fullUrl.length > 75) {
     score += 10;
     reasons.push("URL is unusually long");
   }
 
-  // --- IP address as host ---
   features.hasIpHost = isIpHost;
   if (isIpHost) {
     score += 25;
     reasons.push("URL uses a raw IP address instead of a domain name");
   }
 
-  // --- @ symbol (credential-stuffing / redirect trick) ---
   features.hasAtSymbol = fullUrl.includes("@");
   if (features.hasAtSymbol) {
     score += 20;
     reasons.push('URL contains an "@" symbol, which can hide the real destination');
   }
 
-  // --- hyphens in host (brand impersonation pattern) ---
   const hyphenCount = countOccurrences(hostname, "-");
   features.hyphenCount = hyphenCount;
   if (hyphenCount >= 2) {
@@ -64,7 +54,6 @@ function analyzeUrl(urlObject) {
     reasons.push(`Domain contains ${hyphenCount} hyphens, a common spoofing pattern`);
   }
 
-  // --- subdomain depth ---
   const subdomainCount = Math.max(0, labels.length - 2);
   features.subdomainCount = subdomainCount;
   if (subdomainCount >= 3) {
@@ -72,14 +61,12 @@ function analyzeUrl(urlObject) {
     reasons.push("Domain has an excessive number of subdomains");
   }
 
-  // --- HTTPS ---
   features.isHttps = urlObject.protocol === "https:";
   if (!features.isHttps) {
     score += 15;
     reasons.push("Connection is not encrypted (no HTTPS)");
   }
 
-  // --- non-standard port ---
   const port = urlObject.port ? Number(urlObject.port) : features.isHttps ? 443 : 80;
   features.port = port;
   features.hasNonStandardPort = ![80, 443].includes(port);
@@ -88,21 +75,18 @@ function analyzeUrl(urlObject) {
     reasons.push(`URL uses a non-standard port (${port})`);
   }
 
-  // --- punycode / homograph ---
   features.isPunycode = labels.some((label) => label.startsWith("xn--"));
   if (features.isPunycode) {
     score += 20;
     reasons.push("Domain uses punycode encoding, often used to imitate other brands");
   }
 
-  // --- known URL shortener ---
   features.isShortener = KNOWN_SHORTENERS.has(hostname);
   if (features.isShortener) {
     score += 10;
     reasons.push("URL was created with a link-shortening service, hiding the real destination");
   }
 
-  // --- suspicious keywords ---
   const lowerUrl = fullUrl.toLowerCase();
   const matchedKeywords = SUSPICIOUS_KEYWORDS.filter((kw) => lowerUrl.includes(kw));
   features.suspiciousKeywordCount = matchedKeywords.length;
@@ -111,7 +95,6 @@ function analyzeUrl(urlObject) {
     reasons.push(`URL contains credential-lure keywords: ${matchedKeywords.slice(0, 3).join(", ")}`);
   }
 
-  // --- TLD reputation ---
   features.tld = tld;
   features.isHighAbuseTld = HIGH_ABUSE_TLDS.has(tld);
   if (features.isHighAbuseTld) {
@@ -119,7 +102,6 @@ function analyzeUrl(urlObject) {
     reasons.push(`.${tld} is a top-level domain frequently associated with abuse`);
   }
 
-  // --- special character density ---
   const specialCharCount = (fullUrl.match(/[^a-zA-Z0-9:/.\-_?&=%]/g) || []).length;
   features.specialCharCount = specialCharCount;
   if (specialCharCount > 3) {
@@ -127,7 +109,6 @@ function analyzeUrl(urlObject) {
     reasons.push("URL contains an unusual number of special characters");
   }
 
-  // --- digit density in host ---
   const digitCount = (hostname.match(/[0-9]/g) || []).length;
   const digitRatio = hostname.length > 0 ? digitCount / hostname.length : 0;
   features.hostDigitRatio = Number(digitRatio.toFixed(2));
@@ -136,7 +117,6 @@ function analyzeUrl(urlObject) {
     reasons.push("Domain has an unusually high proportion of digits");
   }
 
-  // --- query/path complexity ---
   features.pathDepth = urlObject.pathname.split("/").filter(Boolean).length;
   features.queryParamCount = Array.from(urlObject.searchParams.keys()).length;
 

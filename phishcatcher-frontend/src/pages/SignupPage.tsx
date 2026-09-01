@@ -33,8 +33,6 @@ export default function SignupPage() {
 
     setError(null);
 
-    // Client-side checks mirror the backend's own validation (utils/validateAuth.js)
-    // so the common mistakes are caught instantly, without a round trip.
     if (password.length < MIN_PASSWORD_LENGTH) {
       setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
       return;

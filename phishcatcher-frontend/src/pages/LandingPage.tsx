@@ -38,10 +38,6 @@ const AlertIcon = () => (
   </svg>
 );
 
-/* ------------------------------------------------------------------ */
-/*  Scanner ticker — the signature element                             */
-/* ------------------------------------------------------------------ */
-
 type ScanRow = { url: string; safe: boolean; label: string };
 
 const SCAN_FEED: ScanRow[] = [
@@ -65,7 +61,6 @@ function ScannerPanel() {
 
   return (
     <div className="mx-auto w-full max-w-xl overflow-hidden rounded-2xl border border-teal-400/15 bg-[#08151f]/80 shadow-[0_0_60px_-15px_rgba(45,212,191,0.35)] backdrop-blur-xl">
-      {/* Panel header */}
       <div className="flex items-center gap-2 border-b border-white/5 px-4 py-2.5">
         <span className="h-2 w-2 rounded-full bg-rose-400/70" />
         <span className="h-2 w-2 rounded-full bg-amber-400/70" />
@@ -82,7 +77,6 @@ function ScannerPanel() {
         </span>
       </div>
 
-      {/* Rows */}
       <div className="divide-y divide-white/5">
         {visible.map((row, i) => (
           <div
@@ -120,16 +114,6 @@ function ScannerPanel() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Page                                                               */
-/* ------------------------------------------------------------------ */
-
-/**
- * Downloads the real Chrome extension (extension/) as a ZIP. The file is
- * built from that exact folder — see scripts/build-extension-zip.cjs,
- * which runs automatically before `dev`/`build` — and served as a static
- * asset, so this is a same-origin download with no extra request logic.
- */
 function handleDownloadExtension() {
   const link = document.createElement("a");
   link.href = "/phishcatcher-extension.zip";
@@ -151,10 +135,6 @@ export default function PhisGuardLanding() {
   }
 
   function handleCopyExtensionsUrl() {
-    // Chrome blocks any webpage — including this one — from navigating to
-    // chrome://extensions itself (that's the same security rule that
-    // blocks silent extension installs), so the closest we can do is put
-    // it one paste away.
     navigator.clipboard
       ?.writeText("chrome://extensions")
       .then(() => {
@@ -166,7 +146,6 @@ export default function PhisGuardLanding() {
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-[#04121c] font-sans text-white">
-      {/* keyframes kept local so no tailwind.config changes are needed */}
       <style>{`
         @keyframes pg-sweep {
           0%   { transform: translateY(-30%); opacity: 0; }
@@ -190,13 +169,10 @@ export default function PhisGuardLanding() {
         }
       `}</style>
 
-      {/* ---------------- Background layers ---------------- */}
       <div className="pointer-events-none absolute inset-0">
-        {/* deep radial base */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_90%_60%_at_50%_-10%,rgba(20,184,166,0.22),transparent_70%)]" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_85%_75%,rgba(6,182,212,0.12),transparent_70%)]" />
 
-        {/* grid mesh — reads as a network / packet map */}
         <div
           className="absolute inset-0 opacity-[0.18]"
           style={{
@@ -210,19 +186,15 @@ export default function PhisGuardLanding() {
           }}
         />
 
-        {/* scan sweep line — the "detection" motif */}
         <div className="pg-sweep absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-transparent via-teal-400/10 to-transparent" />
         <div className="pg-sweep absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-teal-300/60 to-transparent" />
 
-        {/* soft drifting blooms */}
         <div className="pg-drift absolute left-[12%] top-[22%] h-72 w-72 rounded-full bg-cyan-400/10 blur-[110px]" />
         <div className="pg-drift absolute right-[10%] top-[45%] h-80 w-80 rounded-full bg-teal-500/10 blur-[120px]" />
 
-        {/* vignette */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(4,18,28,0.85)_100%)]" />
       </div>
 
-      {/* ---------------- Navbar ---------------- */}
       <header className="relative z-20 flex items-center justify-between px-6 py-5 sm:px-10 lg:px-16">
         <div className="flex items-center gap-2.5">
           <ShieldIcon className="h-7 w-7 text-teal-300 drop-shadow-[0_0_10px_rgba(45,212,191,0.6)]" />
@@ -236,7 +208,7 @@ export default function PhisGuardLanding() {
           <a href="#" className="text-slate-500 transition-colors hover:text-slate-200">
             About
           </a>
-         
+
         </nav>
 
         <div className="flex items-center gap-3">
@@ -282,7 +254,6 @@ export default function PhisGuardLanding() {
         </div>
       </header>
 
-      {/* ---------------- Hero ---------------- */}
       <main className="relative z-10 flex flex-col items-center px-6 pb-28 pt-20 text-center sm:pt-24">
         <div className="pg-in mb-7 inline-flex items-center gap-2 rounded-full border border-teal-300/20 bg-teal-400/[0.07] px-4 py-1.5 text-xs font-medium text-teal-200 backdrop-blur-md">
           <span className="relative flex h-1.5 w-1.5">
@@ -328,7 +299,6 @@ export default function PhisGuardLanding() {
           </button>
         </div>
 
-        {/* Signature: live scanner panel */}
         <div className="pg-in mt-16 w-full" style={{ animationDelay: "340ms" }}>
           <ScannerPanel />
         </div>
@@ -341,18 +311,10 @@ export default function PhisGuardLanding() {
         </p>
       </main>
 
-      {/* ---------------- Footer ---------------- */}
       <footer className="relative z-10 border-t border-teal-300/10 bg-gradient-to-r from-teal-500/10 via-cyan-400/[0.08] to-teal-500/10 py-4 text-center text-sm text-slate-400 backdrop-blur-sm">
         © PhishScan 2026
       </footer>
 
-      {/* ---------------- Extension install guide ----------------
-          Chrome has no API for a webpage to install an extension directly
-          — that's a deliberate security boundary (any site could otherwise
-          inject extensions into your browser). Clicking "Add Extension"
-          still has to trigger a real download; this guide is the closest
-          thing to a one-step "install" available for an unpublished
-          extension — download, then walk straight through Load unpacked. */}
       {showInstallGuide && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#04121c]/80 px-4 backdrop-blur-md"

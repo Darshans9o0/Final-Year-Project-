@@ -1,10 +1,5 @@
 const AppError = require("../utils/AppError");
 
-/**
- * Guards against a hung request (e.g. an upstream analysis step that never
- * resolves) by responding with 503 after `timeoutMs` if nothing else has
- * sent a response yet.
- */
 function requestTimeout(timeoutMs) {
   return (req, res, next) => {
     const timer = setTimeout(() => {

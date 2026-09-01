@@ -4,14 +4,6 @@ const mlService = require("./mlService");
 const { calculateRisk } = require("../utils/riskEngine");
 const logger = require("../utils/logger");
 
-/**
- * End-to-end scan pipeline for POST /api/scan. Produces the finalized
- * response object handed straight back to the frontend.
- *
- * Primary flow:
- *   validate/normalize URL -> URL/domain/content analysis
- *   -> Python ML service (Random Forest) -> risk score/level -> response
- */
 async function scanUrl(rawUrl) {
   const started = Date.now();
   const { normalizedUrl, urlObject, hostname } = validateAndNormalizeUrl(rawUrl);
