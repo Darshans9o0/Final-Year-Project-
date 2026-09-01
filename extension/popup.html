@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhishCatcher</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+
+<body>
+  <div class="popup">
+
+    <header class="header">
+      <div class="logo">
+        🛡️
+      </div>
+
+      <div>
+        <h1>PhishCatcher</h1>
+        <p>Phishing Protection</p>
+      </div>
+    </header>
+
+    <div class="divider"></div>
+
+    <section class="website-section">
+      <span class="label">CURRENT WEBSITE</span>
+
+      <div class="url-box">
+        <span id="currentUrl">Detecting website...</span>
+      </div>
+    </section>
+
+    <button id="analyzeBtn">
+      🔍 Analyze Website
+    </button>
+
+    <!-- Analysis Result -->
+    <section id="resultCard" class="result-card hidden">
+
+      <div id="resultIcon" class="result-icon">
+        🛡️
+      </div>
+
+      <div id="resultTitle" class="result-title">
+        Website Status
+      </div>
+
+      <div id="resultMessage" class="result-message">
+        Analysis result will appear here.
+      </div>
+
+      <div class="meta-row">
+        <span>Risk Level</span>
+        <strong id="riskLevel" class="risk-level-badge">--</strong>
+      </div>
+
+      <div class="meta-row">
+        <span>Confidence</span>
+        <strong id="confidence">--%</strong>
+      </div>
+
+      <div class="risk-score">
+        <span>Risk Score</span>
+        <strong id="riskScore">--/100</strong>
+      </div>
+
+      <div id="recommendation" class="recommendation"></div>
+
+      <div id="reasonsSection" class="reasons-section hidden">
+        <span class="label">SUSPICIOUS FACTORS</span>
+        <ul id="reasonsList" class="reasons-list"></ul>
+      </div>
+
+    </section>
+
+    <!-- Backend / network error -->
+    <section id="errorCard" class="error-card hidden">
+      <div class="error-icon">⚠️</div>
+      <div id="errorMessage" class="error-message"></div>
+    </section>
+
+    <div id="status" class="status">
+      Ready to scan
+    </div>
+
+    <footer>
+      <span>🛡️ Protected by PhishCatcher</span>
+    </footer>
+
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

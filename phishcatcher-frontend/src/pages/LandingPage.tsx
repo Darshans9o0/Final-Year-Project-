@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 
 
@@ -123,10 +124,45 @@ function ScannerPanel() {
 /*  Page                                                               */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Downloads the real Chrome extension (extension/) as a ZIP. The file is
+ * built from that exact folder — see scripts/build-extension-zip.cjs,
+ * which runs automatically before `dev`/`build` — and served as a static
+ * asset, so this is a same-origin download with no extra request logic.
+ */
+function handleDownloadExtension() {
+  const link = document.createElement("a");
+  link.href = "/phishcatcher-extension.zip";
+  link.download = "phishcatcher-extension.zip";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
 export default function PhisGuardLanding() {
-  const [isLoginOpen, setIsLoginOpen] = useState(false);
   const navigate = useNavigate();
-  
+  const { isAuthenticated, logout } = useAuth();
+  const [showInstallGuide, setShowInstallGuide] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  function handleAddExtensionClick() {
+    handleDownloadExtension();
+    setShowInstallGuide(true);
+  }
+
+  function handleCopyExtensionsUrl() {
+    // Chrome blocks any webpage — including this one — from navigating to
+    // chrome://extensions itself (that's the same security rule that
+    // blocks silent extension installs), so the closest we can do is put
+    // it one paste away.
+    navigator.clipboard
+      ?.writeText("chrome://extensions")
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      })
+      .catch(() => {});
+  }
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-[#04121c] font-sans text-white">
@@ -204,14 +240,42 @@ export default function PhisGuardLanding() {
         </nav>
 
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => setIsLoginOpen(true)}
-            className="rounded-full border border-teal-300/25 bg-white/[0.04] px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition-all hover:border-teal-300/60 hover:bg-white/[0.09] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
-          >
-            Login
-          </button>
+          {isAuthenticated ? (
+            <>
+              <button
+                onClick={() => navigate("/history")}
+                className="rounded-full border border-teal-300/25 bg-white/[0.04] px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition-all hover:border-teal-300/60 hover:bg-white/[0.09] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+              >
+                History
+              </button>
+              <button
+                onClick={logout}
+                className="rounded-full border border-teal-300/25 bg-white/[0.04] px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition-all hover:border-rose-400/60 hover:bg-white/[0.09] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+              >
+                Log out
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={() => navigate("/login")}
+                className="rounded-full border border-teal-300/25 bg-white/[0.04] px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition-all hover:border-teal-300/60 hover:bg-white/[0.09] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+              >
+                Login
+              </button>
+              <button
+                onClick={() => navigate("/signup")}
+                className="rounded-full border border-teal-300/25 bg-white/[0.04] px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition-all hover:border-teal-300/60 hover:bg-white/[0.09] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+              >
+                Sign Up
+              </button>
+            </>
+          )}
 
-          <button className="group relative overflow-hidden rounded-full bg-gradient-to-r from-teal-400 via-cyan-400 to-sky-500 px-5 py-2.5 text-sm font-semibold text-[#04121c] shadow-[0_6px_28px_-6px_rgba(45,212,191,0.75)] transition-transform hover:scale-[1.04] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-200">
+          <button
+            onClick={handleAddExtensionClick}
+            className="group relative overflow-hidden rounded-full bg-gradient-to-r from-teal-400 via-cyan-400 to-sky-500 px-5 py-2.5 text-sm font-semibold text-[#04121c] shadow-[0_6px_28px_-6px_rgba(45,212,191,0.75)] transition-transform hover:scale-[1.04] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-200"
+          >
             <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/50 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
             <span className="relative">Add Extension</span>
           </button>
@@ -282,59 +346,83 @@ export default function PhisGuardLanding() {
         © PhishScan 2026
       </footer>
 
-      {/* ---------------- Login modal ---------------- */}
-      {isLoginOpen && (
+      {/* ---------------- Extension install guide ----------------
+          Chrome has no API for a webpage to install an extension directly
+          — that's a deliberate security boundary (any site could otherwise
+          inject extensions into your browser). Clicking "Add Extension"
+          still has to trigger a real download; this guide is the closest
+          thing to a one-step "install" available for an unpublished
+          extension — download, then walk straight through Load unpacked. */}
+      {showInstallGuide && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#04121c]/80 px-4 backdrop-blur-md"
-          onClick={() => setIsLoginOpen(false)}
+          onClick={() => setShowInstallGuide(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="pg-in w-full max-w-sm rounded-2xl border border-teal-300/15 bg-[#08151f] p-8 shadow-[0_0_70px_-15px_rgba(45,212,191,0.45)]"
+            className="pg-in w-full max-w-md rounded-2xl border border-teal-300/15 bg-[#08151f] p-8 shadow-[0_0_70px_-15px_rgba(45,212,191,0.45)]"
           >
-            <div className="mb-6 flex items-center gap-2.5">
+            <div className="mb-2 flex items-center gap-2.5">
               <ShieldIcon className="h-6 w-6 text-teal-300" />
-              <span className="text-lg font-bold">Log in to PhisGuard</span>
+              <span className="text-lg font-bold">Finish installing PhishCatcher</span>
             </div>
+            <p className="mb-6 text-xs text-slate-500">
+              phishcatcher-extension.zip is downloading now. Chrome doesn't let any
+              website install an extension directly — these four steps are the real
+              "Load unpacked" flow, same as the Chrome Web Store uses internally.
+            </p>
 
-            <div className="flex flex-col gap-4">
-              <div>
-                <label htmlFor="pg-email" className="mb-1.5 block text-xs font-medium text-slate-400">
-                  Email
-                </label>
-                <input
-                  id="pg-email"
-                  type="email"
-                  placeholder="you@example.com"
-                  className="w-full rounded-lg border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white outline-none transition-colors placeholder:text-slate-600 focus:border-teal-300/60 focus:ring-1 focus:ring-teal-300/40"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="pg-pass" className="mb-1.5 block text-xs font-medium text-slate-400">
-                  Password
-                </label>
-                <input
-                  id="pg-pass"
-                  type="password"
-                  placeholder="••••••••"
-                  className="w-full rounded-lg border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white outline-none transition-colors placeholder:text-slate-600 focus:border-teal-300/60 focus:ring-1 focus:ring-teal-300/40"
-                />
-              </div>
-
-              <button
-                onClick={() => setIsLoginOpen(false)}
-                className="mt-2 rounded-full bg-gradient-to-r from-teal-400 via-cyan-400 to-sky-500 px-5 py-3 text-sm font-bold text-[#04121c] shadow-[0_8px_30px_-8px_rgba(45,212,191,0.8)] transition-transform hover:scale-[1.02] active:scale-[0.98]"
-              >
-                Log in
-              </button>
-            </div>
+            <ol className="mb-6 flex flex-col gap-4 text-sm text-slate-300">
+              <li className="flex gap-3">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-400/15 text-xs font-bold text-teal-300">
+                  1
+                </span>
+                <span>
+                  <strong className="text-white">Unzip</strong> the downloaded file
+                  (right-click → Extract All).
+                </span>
+              </li>
+              <li className="flex gap-3">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-400/15 text-xs font-bold text-teal-300">
+                  2
+                </span>
+                <span>
+                  <strong className="text-white">Open</strong>{" "}
+                  <button
+                    onClick={handleCopyExtensionsUrl}
+                    className="rounded border border-teal-300/25 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[12px] text-teal-300 hover:border-teal-300/60"
+                    title="Copy to clipboard"
+                  >
+                    chrome://extensions {copied ? "✓ copied" : "⧉"}
+                  </button>{" "}
+                  in a new tab (Chrome won't let this page open it for you).
+                </span>
+              </li>
+              <li className="flex gap-3">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-400/15 text-xs font-bold text-teal-300">
+                  3
+                </span>
+                <span>
+                  Turn on <strong className="text-white">Developer mode</strong> (top
+                  right).
+                </span>
+              </li>
+              <li className="flex gap-3">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-400/15 text-xs font-bold text-teal-300">
+                  4
+                </span>
+                <span>
+                  Click <strong className="text-white">Load unpacked</strong> and
+                  select the unzipped folder. Done — the icon appears in your toolbar.
+                </span>
+              </li>
+            </ol>
 
             <button
-              onClick={() => setIsLoginOpen(false)}
-              className="mt-4 w-full text-center text-xs text-slate-500 transition-colors hover:text-slate-300"
+              onClick={() => setShowInstallGuide(false)}
+              className="w-full rounded-full bg-gradient-to-r from-teal-400 via-cyan-400 to-sky-500 px-5 py-3 text-sm font-bold text-[#04121c] shadow-[0_8px_30px_-8px_rgba(45,212,191,0.8)] transition-transform hover:scale-[1.02] active:scale-[0.98]"
             >
-              Cancel
+              Got it
             </button>
           </div>
         </div>

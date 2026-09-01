@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from "react";
-import { ArrowLeft, Check, X, Circle } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { ArrowLeft, Check, X, Minus, Circle, CircleAlert } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import type { AnalysisDetail, AnalysisSection, ScanResult } from "../lib/api";
 
 /* ---------------------------------------------------------
    WebsiteAnalysisResult — terminal/readout aesthetic
@@ -11,63 +11,17 @@ import { useNavigate } from "react-router-dom";
    instead of literal ASCII characters.
    Signature: the notched terminal-window corner + the
    flickering tick-rail running down the right edge.
+
+   Data comes from the real POST /api/scan response, passed via
+   `navigate("/website-analysis-result", { state: { result } })` from
+   ScannerPage — see src/lib/api.ts for the ScanResult shape.
 --------------------------------------------------------- */
 
-export type Verdict = "safe" | "phishing";
-
-export interface AnalysisCategory {
-  label: string;
-  safe: boolean;
-}
-
-export interface DetectionDetail {
-  label: string;
-  value: string;
-  flagged?: boolean;
-}
-
-export interface WebsiteAnalysisResultProps {
-  url?: string;
-  verdict?: Verdict;
-  confidence?: number;
-  categories?: AnalysisCategory[];
-  details?: DetectionDetail[];
-  onBack?: () => void;
-  onScanAnother?: () => void;
-}
-
-const DEFAULT_SAFE: Required<Omit<WebsiteAnalysisResultProps, "onBack" | "onScanAnother">> = {
-  url: "https://example.com",
-  verdict: "safe",
-  confidence: 98.5,
-  categories: [
-    { label: "URL Analysis", safe: true },
-    { label: "Domain", safe: true },
-    { label: "Content", safe: true },
-  ],
-  details: [
-    { label: "URL Length", value: "Normal" },
-    { label: "Special Characters", value: "None" },
-    { label: "IP Address", value: "No" },
-    { label: "SSL Certificate", value: "Valid" },
-  ],
-};
-
-const DEFAULT_PHISHING: Required<Omit<WebsiteAnalysisResultProps, "onBack" | "onScanAnother">> = {
-  url: "http://secure-paypal-verify.tk/login",
-  verdict: "phishing",
-  confidence: 94.2,
-  categories: [
-    { label: "URL Analysis", safe: false },
-    { label: "Domain", safe: false },
-    { label: "Content", safe: true },
-  ],
-  details: [
-    { label: "URL Length", value: "Excessive", flagged: true },
-    { label: "Special Characters", value: "3 hyphens", flagged: true },
-    { label: "IP Address", value: "No" },
-    { label: "SSL Certificate", value: "Missing", flagged: true },
-  ],
+const RISK_LEVEL_LABEL: Record<ScanResult["riskLevel"], string> = {
+  LOW: "LOW",
+  MEDIUM: "MEDIUM",
+  HIGH: "HIGH",
+  CRITICAL: "CRITICAL",
 };
 
 /** Tick-rail down the right edge — mostly idle, a few flagged red. */
@@ -78,25 +32,65 @@ const TICK_PATTERN: boolean[] = [
   false, false, true, false,
 ];
 
-export default function WebsiteAnalysisResult(props: WebsiteAnalysisResultProps) {
-  const [demoVerdict, setDemoVerdict] = useState<Verdict>(props.verdict ?? "safe");
+function SectionDetails({ title, section }: { title: string; section: AnalysisSection }) {
+  if (!section.available || section.details.length === 0) {
+    return (
+      <div className="mb-5">
+        <p className="text-[11px] font-semibold text-slate-500 tracking-wide uppercase mb-2">{title}</p>
+        <p className="text-[13px] text-slate-600 italic">Unavailable for this scan</p>
+      </div>
+    );
+  }
 
-  const data = useMemo(() => {
-    const base = demoVerdict === "phishing" ? DEFAULT_PHISHING : DEFAULT_SAFE;
-    return {
-      url: props.url ?? base.url,
-      verdict: demoVerdict,
-      confidence: props.confidence ?? base.confidence,
-      categories: props.categories ?? base.categories,
-      details: props.details ?? base.details,
-    };
-  }, [demoVerdict, props]);
+  return (
+    <div className="mb-5">
+      <p className="text-[11px] font-semibold text-slate-500 tracking-wide uppercase mb-2">{title}</p>
+      <div className="space-y-2.5">
+        {section.details.map((d: AnalysisDetail) => (
+          <div key={d.label} className="flex items-center justify-between text-[13px]">
+            <span className="text-slate-400">{d.label}</span>
+            <span className="font-medium" style={{ color: d.flagged ? "#FF3B5C" : "#CBD5E1" }}>
+              {d.value}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
-  const isSafe = data.verdict === "safe";
+export default function WebsiteAnalysisResult() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const result = (location.state as { result?: ScanResult } | null)?.result;
+
+  if (!result) {
+    return (
+      <div className="min-h-screen w-full bg-[#050506] flex items-center justify-center p-4 sm:p-8 font-mono">
+        <div className="w-full max-w-md border border-[#2E3238] bg-[#0A0A0C] px-7 py-10 text-center">
+          <p className="text-[14px] text-slate-300 mb-6">
+            No scan data to show. Run a scan first.
+          </p>
+          <button
+            onClick={() => navigate("/scanner")}
+            className="border border-[#3A3F45] px-6 py-2.5 text-[13px] tracking-wide text-slate-200 hover:border-slate-400 hover:text-white transition-colors"
+          >
+            Go to Scanner
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const isSafe = result.prediction === "legitimate";
   const accent = isSafe ? "#39FF8C" : "#FF3B5C";
   const accentDim = isSafe ? "rgba(57,255,140,0.12)" : "rgba(255,59,92,0.12)";
-  const riskLevel = isSafe ? "LOW" : "HIGH";
-  const navigate = useNavigate();
+
+  const categories: { label: string; section: AnalysisSection }[] = [
+    { label: "URL Analysis", section: result.urlAnalysis },
+    { label: "Domain", section: result.domainAnalysis },
+    { label: "Content", section: result.contentAnalysis },
+  ];
 
   return (
     <div className="min-h-screen w-full bg-[#050506] flex items-center justify-center p-4 sm:p-8 font-mono">
@@ -134,7 +128,7 @@ export default function WebsiteAnalysisResult(props: WebsiteAnalysisResultProps)
         <div className="px-7 sm:px-10 py-8 sm:py-10">
           {/* back link */}
           <button
-            onClick={props.onBack}
+            onClick={() => navigate("/")}
             className="group inline-flex items-center gap-2 text-[13px] text-slate-400 hover:text-slate-100 transition-colors mb-10"
           >
             <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
@@ -164,13 +158,13 @@ export default function WebsiteAnalysisResult(props: WebsiteAnalysisResultProps)
               <span>
                 Confidence:{" "}
                 <span className="font-semibold" style={{ color: accent }}>
-                  {data.confidence.toFixed(1)}%
+                  {result.confidence.toFixed(1)}%
                 </span>
               </span>
               <span>
                 Risk Level:{" "}
                 <span className="font-semibold" style={{ color: accent }}>
-                  {riskLevel}
+                  {RISK_LEVEL_LABEL[result.riskLevel]}
                 </span>
               </span>
             </div>
@@ -179,69 +173,102 @@ export default function WebsiteAnalysisResult(props: WebsiteAnalysisResultProps)
           {/* url box */}
           <div className="border border-[#2E3238] px-5 py-4 mb-6">
             <p className="text-[10px] tracking-[0.25em] text-slate-500 uppercase mb-1.5">URL</p>
-            <p className="text-[14px] text-slate-100 break-all">{data.url}</p>
+            <p className="text-[14px] text-slate-100 break-all">{result.url}</p>
           </div>
 
           {/* category boxes */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-9">
-            {data.categories.map((cat) => (
-              <div
-                key={cat.label}
-                className="border px-4 py-3.5 flex items-center justify-between"
-                style={{
-                  borderColor: cat.safe ? "rgba(57,255,140,0.35)" : "rgba(255,59,92,0.4)",
-                  backgroundColor: cat.safe ? accentDim.replace("0.12", "0.05") : "rgba(255,59,92,0.05)",
-                }}
-              >
-                <span className="text-[13px] text-slate-300">{cat.label}</span>
-                <span
-                  className="inline-flex items-center gap-1 text-[12px] font-semibold"
-                  style={{ color: cat.safe ? "#39FF8C" : "#FF3B5C" }}
+            {categories.map((cat) => {
+              const available = cat.section.available;
+              const safe = cat.section.safe;
+              const color = !available ? "#8B95A1" : safe ? "#39FF8C" : "#FF3B5C";
+              return (
+                <div
+                  key={cat.label}
+                  className="border px-4 py-3.5 flex items-center justify-between"
+                  style={{
+                    borderColor: !available
+                      ? "rgba(139,149,161,0.3)"
+                      : safe
+                        ? "rgba(57,255,140,0.35)"
+                        : "rgba(255,59,92,0.4)",
+                    backgroundColor: !available
+                      ? "rgba(139,149,161,0.05)"
+                      : safe
+                        ? accentDim.replace("0.12", "0.05")
+                        : "rgba(255,59,92,0.05)",
+                  }}
                 >
-                  {cat.safe ? <Check className="w-3.5 h-3.5" /> : <X className="w-3.5 h-3.5" />}
-                  {cat.safe ? "Safe" : "Unsafe"}
-                </span>
-              </div>
-            ))}
+                  <span className="text-[13px] text-slate-300">{cat.label}</span>
+                  <span className="inline-flex items-center gap-1 text-[12px] font-semibold" style={{ color }}>
+                    {!available ? (
+                      <Minus className="w-3.5 h-3.5" />
+                    ) : safe ? (
+                      <Check className="w-3.5 h-3.5" />
+                    ) : (
+                      <X className="w-3.5 h-3.5" />
+                    )}
+                    {!available ? "N/A" : safe ? "Safe" : "Unsafe"}
+                  </span>
+                </div>
+              );
+            })}
           </div>
+
+          {/* recommendation */}
+          <div
+            className="flex items-start gap-2.5 px-4 py-3.5 mb-9 border"
+            style={{
+              borderColor: isSafe ? "rgba(57,255,140,0.25)" : "rgba(255,59,92,0.3)",
+              backgroundColor: isSafe ? "rgba(57,255,140,0.04)" : "rgba(255,59,92,0.06)",
+            }}
+          >
+            <CircleAlert className="w-4 h-4 mt-0.5 shrink-0" style={{ color: accent }} />
+            <p className="text-[13px] text-slate-300 leading-relaxed">{result.recommendation}</p>
+          </div>
+
+          {/* suspicious factors */}
+          {result.suspiciousFactors.length > 0 && (
+            <div className="mb-9">
+              <p className="text-[13px] font-semibold text-slate-200 tracking-wide mb-3">
+                Suspicious Factors
+              </p>
+              <ul className="space-y-1.5">
+                {result.suspiciousFactors.map((factor) => (
+                  <li key={factor} className="text-[13px] text-slate-400 flex items-start gap-2">
+                    <span className="text-[#FF3B5C] mt-0.5">•</span>
+                    {factor}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {/* detection details */}
           <p className="text-[13px] font-semibold text-slate-200 tracking-wide mb-4">
             Detection Details
           </p>
-          <div className="space-y-3 mb-10">
-            {data.details.map((d) => (
-              <div key={d.label} className="flex items-center justify-between text-[13px]">
-                <span className="text-slate-400">{d.label}</span>
-                <span
-                  className="font-medium"
-                  style={{ color: d.flagged ? "#FF3B5C" : "#CBD5E1" }}
-                >
-                  {d.value}
-                </span>
-              </div>
-            ))}
+          <div className="mb-2">
+            <SectionDetails title="URL Analysis" section={result.urlAnalysis} />
+            <SectionDetails title="Domain Analysis" section={result.domainAnalysis} />
+            <SectionDetails title="Content Analysis" section={result.contentAnalysis} />
           </div>
 
           {/* action */}
           <div className="flex justify-center">
-           <button
-  onClick={() => navigate("/scanner")}
-  className="border border-[#3A3F45] px-6 py-2.5 text-[13px] tracking-wide text-slate-200 hover:border-slate-400 hover:text-white transition-colors"
->
-  Scan Another URL
-</button>
-          </div>
-
-          {/* demo toggle — remove in production, kept for previewing both states */}
-          <div className="flex justify-center mt-8">
             <button
-              onClick={() => setDemoVerdict(isSafe ? "phishing" : "safe")}
-              className="text-[11px] text-slate-600 hover:text-slate-400 tracking-wide transition-colors"
+              onClick={() => navigate("/scanner")}
+              className="border border-[#3A3F45] px-6 py-2.5 text-[13px] tracking-wide text-slate-200 hover:border-slate-400 hover:text-white transition-colors"
             >
-              demo: view {isSafe ? "phishing" : "legitimate"} example →
+              Scan Another URL
             </button>
           </div>
+
+          {result.mlModel.isFallback && (
+            <p className="mt-6 text-center text-[11px] text-slate-600">
+              ML model was unreachable — this scan used heuristic-only scoring.
+            </p>
+          )}
         </div>
       </div>
     </div>

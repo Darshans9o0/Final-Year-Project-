@@ -1,0 +1,89 @@
+{
+  "model_version": "rf-v1-20260831",
+  "trained_at": "2026-08-31T09:54:14.133361+00:00",
+  "sklearn_version": "1.6.0",
+  "feature_names": [
+    "url_length",
+    "domain_length",
+    "path_length",
+    "num_dots_url",
+    "num_dots_domain",
+    "num_hyphens_url",
+    "num_hyphens_domain",
+    "num_underscores_url",
+    "num_slashes_url",
+    "num_special_chars",
+    "num_digits_url",
+    "num_digits_domain",
+    "digit_ratio_domain",
+    "num_subdomains",
+    "num_query_params",
+    "url_depth",
+    "has_ip_host",
+    "has_at_symbol",
+    "has_double_slash_redirect",
+    "has_https",
+    "has_port",
+    "is_punycode",
+    "is_shortener",
+    "is_high_abuse_tld",
+    "suspicious_keyword_count",
+    "has_suspicious_keyword",
+    "domain_entropy",
+    "hyphen_ratio_domain"
+  ],
+  "n_estimators": 300,
+  "max_depth": 20,
+  "min_samples_leaf": 2,
+  "class_weight": null,
+  "random_state": 42,
+  "dataset_size": 411244,
+  "train_size": 328995,
+  "test_size": 82249,
+  "class_counts": {
+    "legitimate": 344800,
+    "phishing": 66444
+  },
+  "top_features": [
+    {
+      "name": "num_digits_url",
+      "importance": 0.1164
+    },
+    {
+      "name": "path_length",
+      "importance": 0.1063
+    },
+    {
+      "name": "has_suspicious_keyword",
+      "importance": 0.0799
+    },
+    {
+      "name": "suspicious_keyword_count",
+      "importance": 0.0742
+    },
+    {
+      "name": "url_length",
+      "importance": 0.0643
+    },
+    {
+      "name": "num_dots_url",
+      "importance": 0.0581
+    },
+    {
+      "name": "num_slashes_url",
+      "importance": 0.0581
+    },
+    {
+      "name": "num_hyphens_url",
+      "importance": 0.0539
+    },
+    {
+      "name": "domain_entropy",
+      "importance": 0.0446
+    },
+    {
+      "name": "url_depth",
+      "importance": 0.0436
+    }
+  ]
+}
