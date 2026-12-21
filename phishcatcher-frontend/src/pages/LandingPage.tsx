@@ -41,12 +41,12 @@ const AlertIcon = () => (
 type ScanRow = { url: string; safe: boolean; label: string };
 
 const SCAN_FEED: ScanRow[] = [
-  { url: "paypal-secure-login.verify-id.co", safe: false, label: "Spoofed domain" },
-  { url: "github.com/settings/tokens", safe: true, label: "Verified" },
-  { url: "hdfc-netbanking.account-check.in", safe: false, label: "Lookalike brand" },
-  { url: "mail.google.com/inbox", safe: true, label: "Verified" },
-  { url: "amaz0n-delivery-refund.top", safe: false, label: "Suspicious TLD" },
-  { url: "docs.stripe.com/payments", safe: true, label: "Verified" },
+  { url: "secure-account-check.example", safe: false, label: "Spoofed domain" },
+  { url: "github.com", safe: true, label: "Verified" },
+  { url: "bank-update-portal.example", safe: false, label: "Lookalike brand" },
+  { url: "wikipedia.org", safe: true, label: "Verified" },
+  { url: "free-prize-claim.example", safe: false, label: "Suspicious TLD" },
+  { url: "developer.mozilla.org", safe: true, label: "Verified" },
 ];
 
 function ScannerPanel() {
