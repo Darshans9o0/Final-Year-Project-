@@ -20,9 +20,9 @@ function isLocal(url) {
 // API: EXTENSION_API_BASE_URL, else the same VITE_API_BASE_URL the website is built with.
 // Website: EXTENSION_WEBSITE_URL, else Vercel's production domain.
 function resolveTargets() {
-  const api = (process.env.EXTENSION_API_BASE_URL || process.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
-  const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  const website = (process.env.EXTENSION_WEBSITE_URL || (vercelHost ? `https://${vercelHost}` : "")).replace(/\/+$/, "");
+  const api = (process.env.EXTENSION_API_BASE_URL || process.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
+  const vercelHost = (process.env.VERCEL_PROJECT_PRODUCTION_URL || "").trim();
+  const website = (process.env.EXTENSION_WEBSITE_URL || (vercelHost ? `https://${vercelHost}` : "")).trim().replace(/\/+$/, "");
   return { api, website };
 }
 
