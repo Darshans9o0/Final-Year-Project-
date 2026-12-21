@@ -119,7 +119,7 @@ const postScan = (base, url) =>
 
 test("scan rejects invalid URLs before any analysis", async () => {
   await withServer(async (base) => {
-    for (const url of ["", "javascript:alert(1)", "ftp://example.com/file"]) {
+    for (const url of ["", "javascript:alert(1)", "ftp://example.com/file", "ewrtgtethhhty56233", "hello world", "abc.123", "http://999.1.1.1/"]) {
       const res = await postScan(base, url);
       assert.ok(res.status >= 400 && res.status < 500, `${url} -> ${res.status}`);
     }

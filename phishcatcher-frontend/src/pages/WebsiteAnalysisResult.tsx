@@ -4,6 +4,7 @@ import type { AnalysisDetail, AnalysisSection, ScanResult } from "../lib/api";
 
 const RED = "#FF3B5C";
 const GREEN = "#39FF8C";
+const AMBER = "#FFB020";
 const UNKNOWN = "Unknown";
 
 type Status = "flagged" | "ok" | "unknown";
@@ -135,8 +136,16 @@ export default function WebsiteAnalysisResult() {
   }
 
   const isPhishing = result.prediction === "phishing";
-  const accent = isPhishing ? RED : GREEN;
-  const VerdictIcon = isPhishing ? ShieldAlert : ShieldCheck;
+  const isUnverified = !isPhishing && result.domainExists === false;
+  const accent = isPhishing ? RED : isUnverified ? AMBER : GREEN;
+  const tint = isPhishing ? "255,59,92" : isUnverified ? "255,176,32" : "57,255,140";
+  const VerdictIcon = isPhishing || isUnverified ? ShieldAlert : ShieldCheck;
+  const verdictTitle = isPhishing ? "PHISHING WEBSITE" : isUnverified ? "UNVERIFIED WEBSITE" : "LEGITIMATE WEBSITE";
+  const verdictSubtitle = isPhishing
+    ? "Do not enter passwords, payment or personal details on this site."
+    : isUnverified
+      ? "This domain does not exist, so it cannot be confirmed as safe."
+      : "No significant phishing indicators were found.";
   const groups = buildGroups(result);
 
   return (
@@ -162,20 +171,16 @@ export default function WebsiteAnalysisResult() {
             role="status"
             className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 border px-5 py-6 mb-6 text-center"
             style={{
-              borderColor: isPhishing ? "rgba(255,59,92,0.5)" : "rgba(57,255,140,0.45)",
-              backgroundColor: isPhishing ? "rgba(255,59,92,0.08)" : "rgba(57,255,140,0.06)",
+              borderColor: `rgba(${tint},0.5)`,
+              backgroundColor: `rgba(${tint},0.07)`,
             }}
           >
             <VerdictIcon className="w-10 h-10 shrink-0" style={{ color: accent }} aria-hidden="true" />
             <div>
               <p className="text-[22px] sm:text-[26px] font-bold tracking-wider" style={{ color: accent }}>
-                {isPhishing ? "PHISHING WEBSITE" : "LEGITIMATE WEBSITE"}
+                {verdictTitle}
               </p>
-              <p className="text-[12px] text-slate-400 mt-1">
-                {isPhishing
-                  ? "Do not enter passwords, payment or personal details on this site."
-                  : "No significant phishing indicators were found."}
-              </p>
+              <p className="text-[12px] text-slate-400 mt-1">{verdictSubtitle}</p>
             </div>
           </div>
 
@@ -188,8 +193,8 @@ export default function WebsiteAnalysisResult() {
             <div
               className="flex items-start gap-2.5 px-4 py-3.5 mb-6 border"
               style={{
-                borderColor: isPhishing ? "rgba(255,59,92,0.3)" : "rgba(57,255,140,0.25)",
-                backgroundColor: isPhishing ? "rgba(255,59,92,0.06)" : "rgba(57,255,140,0.04)",
+                borderColor: `rgba(${tint},0.3)`,
+                backgroundColor: `rgba(${tint},0.05)`,
               }}
             >
               <CircleAlert className="w-4 h-4 mt-0.5 shrink-0" style={{ color: accent }} aria-hidden="true" />

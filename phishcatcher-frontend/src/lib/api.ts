@@ -40,6 +40,8 @@ export interface ScanResult {
   scannedAt: string;
   processingTimeMs: number;
   prediction: Verdict;
+  /** false when the domain has no DNS record; null when the check was inconclusive. */
+  domainExists?: boolean | null;
   confidence: number;
   riskScore: number;
   riskLevel: RiskLevel;

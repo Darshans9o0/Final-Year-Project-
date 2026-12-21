@@ -1,4 +1,5 @@
-const { validateAndNormalizeUrl } = require("../utils/validateUrl");
+const dns = require("dns").promises;
+const { validateAndNormalizeUrl, isIpLiteral } = require("../utils/validateUrl");
 const { runAnalysis } = require("./analysisService");
 const mlService = require("./mlService");
 const { calculateRisk } = require("../utils/riskEngine");
@@ -8,7 +9,15 @@ async function scanUrl(rawUrl) {
   const started = Date.now();
   const { normalizedUrl, urlObject, hostname } = validateAndNormalizeUrl(rawUrl);
 
-  const analysis = await runAnalysis({ urlObject, hostname });
+  const [analysis, domainExists] = await Promise.all([
+    runAnalysis({ urlObject, hostname }),
+    checkDomainExists(hostname),
+  ]);
+  if (domainExists === false) {
+    analysis.suspiciousFactors.unshift(
+      "Domain does not exist (no DNS record) — the site may be fake, mistyped or already taken down"
+    );
+  }
 
   const heuristicAverage = average([
     analysis.urlAnalysis.score,
@@ -23,6 +32,7 @@ async function scanUrl(rawUrl) {
     urlAnalysis: analysis.urlAnalysis,
     domainAnalysis: analysis.domainAnalysis,
     contentAnalysis: analysis.contentAnalysis,
+    domainExists,
   });
 
   logger.info(
@@ -35,6 +45,7 @@ async function scanUrl(rawUrl) {
     processingTimeMs: Date.now() - started,
 
     prediction: risk.prediction,
+    domainExists,
     confidence: Number((mlResult.confidence * 100).toFixed(1)),
 
     riskScore: risk.riskScore,
@@ -56,6 +67,25 @@ async function scanUrl(rawUrl) {
       topFeatures: mlResult.topFeatures,
     },
   };
+}
+
+// true = resolves, false = definitely no such domain, null = unknown (timeout
+// or resolver error), so a flaky resolver never changes the verdict.
+const DNS_CHECK_TIMEOUT_MS = 3000;
+
+async function checkDomainExists(hostname) {
+  if (isIpLiteral(hostname)) return true;
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(null), DNS_CHECK_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([dns.lookup(hostname).then(() => true), timeout]);
+  } catch (err) {
+    return err && (err.code === "ENOTFOUND" || err.code === "ENODATA") ? false : null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function toPublicSection(section) {

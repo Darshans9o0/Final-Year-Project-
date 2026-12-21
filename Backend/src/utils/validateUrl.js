@@ -37,6 +37,14 @@ function validateAndNormalizeUrl(input) {
     throw new AppError("URL is missing a hostname.", 400, "INVALID_URL");
   }
 
+  if (!isPlausibleHost(hostname)) {
+    throw new AppError(
+      "Please enter a valid website address, for example example.com or https://example.com/login.",
+      400,
+      "INVALID_URL"
+    );
+  }
+
   urlObject.hostname = hostname;
 
   return {
@@ -48,4 +56,24 @@ function validateAndNormalizeUrl(input) {
   };
 }
 
-module.exports = { validateAndNormalizeUrl };
+const IPV4_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+const LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const TLD_RE = /^(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/;
+
+function isIpLiteral(hostname) {
+  if (hostname.startsWith("[") && hostname.endsWith("]")) return true;
+  const m = IPV4_RE.exec(hostname);
+  return Boolean(m) && m.slice(1).every((part) => Number(part) <= 255);
+}
+
+// A real web host is an IP address or a dotted domain name ending in an alphabetic TLD.
+function isPlausibleHost(hostname) {
+  if (isIpLiteral(hostname)) return true;
+  if (hostname.length > 253) return false;
+  const labels = hostname.split(".");
+  if (labels.length < 2) return false;
+  if (!labels.every((label) => LABEL_RE.test(label))) return false;
+  return TLD_RE.test(labels[labels.length - 1]);
+}
+
+module.exports = { validateAndNormalizeUrl, isIpLiteral };

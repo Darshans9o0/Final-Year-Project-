@@ -29,7 +29,11 @@ function recommendationFor(level, prediction) {
   }
 }
 
-function calculateRisk({ mlResult, urlAnalysis, domainAnalysis, contentAnalysis }) {
+const UNRESOLVED_DOMAIN_MIN_SCORE = 30;
+const UNRESOLVED_RECOMMENDATION =
+  "This domain does not exist or has no DNS record, so it cannot be confirmed as safe. It may be mistyped, fake, or a phishing site that was already taken down — do not trust links pointing to it.";
+
+function calculateRisk({ mlResult, urlAnalysis, domainAnalysis, contentAnalysis, domainExists }) {
   const heuristicComponents = [urlAnalysis, domainAnalysis, contentAnalysis]
     .filter((section) => section && section.available !== false)
     .map((section) => section.score)
@@ -66,14 +70,21 @@ function calculateRisk({ mlResult, urlAnalysis, domainAnalysis, contentAnalysis 
   } else if (f.brandDomainInPath || f.impersonationWithLure) {
     riskScore = Math.max(riskScore, 55);
   }
+  if (domainExists === false) {
+    riskScore = Math.max(riskScore, UNRESOLVED_DOMAIN_MIN_SCORE);
+  }
   const riskLevel = levelForScore(riskScore);
   const prediction = riskScore >= PHISHING_THRESHOLD ? "phishing" : "legitimate";
+  const recommendation =
+    domainExists === false && prediction !== "phishing"
+      ? UNRESOLVED_RECOMMENDATION
+      : recommendationFor(riskLevel, prediction);
 
   return {
     riskScore,
     riskLevel,
     prediction,
-    recommendation: recommendationFor(riskLevel, prediction),
+    recommendation,
   };
 }
 
