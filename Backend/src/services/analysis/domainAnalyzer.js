@@ -63,7 +63,7 @@ async function analyzeDomain(hostname) {
 
     if (typeof whois.ageInDays === "number") {
       if (whois.ageInDays < 30) {
-        score += 30;
+        score += 45;
         reasons.push(`Domain was registered very recently (${whois.ageInDays} days ago)`);
       } else if (whois.ageInDays < 180) {
         score += 15;

@@ -9,7 +9,7 @@ import {
   Search,
   CircleAlert,
 } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { scanUrl } from "../lib/api";
 import { ApiError, useAuth } from "../context/AuthContext";
 
@@ -32,6 +32,8 @@ export default function PhishNetApp() {
   const abortRef = useRef<AbortController | null>(null);
   const navigate = useNavigate();
   const { isAuthenticated, token, logout } = useAuth();
+  const [searchParams] = useSearchParams();
+  const autoScanned = useRef(false);
 
   useEffect(() => {
     return () => {
@@ -40,8 +42,19 @@ export default function PhishNetApp() {
     };
   }, []);
 
-  async function handleAnalyze(): Promise<void> {
-    const trimmed = url.trim();
+  // `/scanner?url=...` (used by the Chrome extension's "View Full Analysis")
+  // pre-fills the URL and runs the scan once.
+  useEffect(() => {
+    const target = searchParams.get("url");
+    if (!target || autoScanned.current) return;
+    autoScanned.current = true;
+    setUrl(target);
+    void handleAnalyze(target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  async function handleAnalyze(target?: string): Promise<void> {
+    const trimmed = (target ?? url).trim();
     if (!trimmed || stage === "scanning") return;
 
     setError(null);
@@ -190,7 +203,7 @@ export default function PhishNetApp() {
 
           <div className="flex items-center gap-3 mt-4">
             <button
-              onClick={handleAnalyze}
+              onClick={() => handleAnalyze()}
               disabled={!url.trim() || stage === "scanning"}
               className="group relative inline-flex items-center gap-2 rounded-lg bg-[#33C7E0] text-[#06222A] text-[13px] font-semibold px-4 py-2.5 tracking-wide uppercase disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#5AD3E6] active:scale-[0.98] transition-all"
             >

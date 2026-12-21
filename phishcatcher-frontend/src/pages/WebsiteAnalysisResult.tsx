@@ -1,44 +1,112 @@
-import { ArrowLeft, Check, X, Minus, Circle, CircleAlert } from "lucide-react";
+import { ArrowLeft, Check, X, Minus, CircleAlert, ShieldAlert, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { AnalysisDetail, AnalysisSection, ScanResult } from "../lib/api";
 
-const RISK_LEVEL_LABEL: Record<ScanResult["riskLevel"], string> = {
-  LOW: "LOW",
-  MEDIUM: "MEDIUM",
-  HIGH: "HIGH",
-  CRITICAL: "CRITICAL",
-};
+const RED = "#FF3B5C";
+const GREEN = "#39FF8C";
+const UNKNOWN = "Unknown";
 
-const TICK_PATTERN: boolean[] = [
-  false, false, false, true, false, false, false, false, false, false,
-  false, false, true, false, false, false, false, false, false, false,
-  true, false, false, false, false, false, false, false, false, false,
-  false, false, true, false,
-];
+type Status = "flagged" | "ok" | "unknown";
 
-function SectionDetails({ title, section }: { title: string; section: AnalysisSection }) {
-  if (!section.available || section.details.length === 0) {
-    return (
-      <div className="mb-5">
-        <p className="text-[11px] font-semibold text-slate-500 tracking-wide uppercase mb-2">{title}</p>
-        <p className="text-[13px] text-slate-600 italic">Unavailable for this scan</p>
-      </div>
-    );
+interface DetailRow {
+  label: string;
+  value: string;
+  status: Status;
+}
+
+function findDetail(section: AnalysisSection, label: string): AnalysisDetail | undefined {
+  if (!section.available) return undefined;
+  return section.details.find((d) => d.label === label);
+}
+
+function rowFrom(section: AnalysisSection, sourceLabel: string, displayLabel = sourceLabel): DetailRow {
+  const detail = findDetail(section, sourceLabel);
+  if (!detail || !detail.value || detail.value === "Unknown") {
+    return { label: displayLabel, value: UNKNOWN, status: "unknown" };
   }
+  return { label: displayLabel, value: detail.value, status: detail.flagged ? "flagged" : "ok" };
+}
 
+function hostnameOf(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return UNKNOWN;
+  }
+}
+
+function redirectRow(content: AnalysisSection): DetailRow {
+  const followed = findDetail(content, "Redirects Followed");
+  const metaRefresh = findDetail(content, "Meta Refresh Redirect");
+  if (!followed && !metaRefresh) return { label: "Redirects", value: UNKNOWN, status: "unknown" };
+
+  const parts: string[] = [];
+  if (followed) parts.push(`${followed.value} followed`);
+  if (metaRefresh?.value === "Yes") parts.push("meta-refresh");
+  return {
+    label: "Redirects",
+    value: parts.join(", ") || UNKNOWN,
+    status: followed?.flagged || metaRefresh?.flagged ? "flagged" : "ok",
+  };
+}
+
+function buildGroups(result: ScanResult): { title: string; rows: DetailRow[] }[] {
+  const { urlAnalysis: url, domainAnalysis: domain, contentAnalysis: content } = result;
+  const domainDetail = findDetail(domain, "Domain");
+
+  return [
+    {
+      title: "URL",
+      rows: [
+        { label: "Domain", value: domainDetail?.value || hostnameOf(result.url), status: "ok" },
+        rowFrom(url, "HTTPS"),
+        rowFrom(url, "IP Address as Host", "IP Address as Host"),
+        rowFrom(url, "Suspicious Keywords"),
+        rowFrom(url, "URL Shortener"),
+        rowFrom(url, "Punycode / IDN"),
+      ],
+    },
+    {
+      title: "Domain",
+      rows: [rowFrom(domain, "Domain Age"), rowFrom(domain, "DNS Resolution")],
+    },
+    {
+      title: "Page Content",
+      rows: [
+        rowFrom(content, "Login Form Present", "Login Form"),
+        rowFrom(content, "Form Submits Externally", "External Form Submission"),
+        redirectRow(content),
+      ],
+    },
+  ];
+}
+
+function StatusIcon({ status }: { status: Status }) {
+  if (status === "flagged") return <X className="w-3.5 h-3.5 shrink-0" style={{ color: RED }} aria-label="Suspicious" />;
+  if (status === "ok") return <Check className="w-3.5 h-3.5 shrink-0 text-slate-500" aria-label="OK" />;
+  return <Minus className="w-3.5 h-3.5 shrink-0 text-slate-600" aria-label="Unknown" />;
+}
+
+function DetailGroup({ title, rows }: { title: string; rows: DetailRow[] }) {
   return (
-    <div className="mb-5">
-      <p className="text-[11px] font-semibold text-slate-500 tracking-wide uppercase mb-2">{title}</p>
-      <div className="space-y-2.5">
-        {section.details.map((d: AnalysisDetail) => (
-          <div key={d.label} className="flex items-center justify-between text-[13px]">
-            <span className="text-slate-400">{d.label}</span>
-            <span className="font-medium" style={{ color: d.flagged ? "#FF3B5C" : "#CBD5E1" }}>
-              {d.value}
-            </span>
+    <div className="border border-[#2E3238] bg-[#0C0D10]">
+      <p className="px-4 py-2.5 border-b border-[#2E3238] text-[11px] font-semibold text-slate-500 tracking-[0.2em] uppercase">
+        {title}
+      </p>
+      <dl className="divide-y divide-[#1C1F24]">
+        {rows.map((row) => (
+          <div key={row.label} className="flex items-center justify-between gap-4 px-4 py-2.5 text-[13px]">
+            <dt className="text-slate-400">{row.label}</dt>
+            <dd
+              className="flex items-center gap-1.5 font-medium text-right break-all"
+              style={{ color: row.status === "flagged" ? RED : row.status === "unknown" ? "#64748B" : "#CBD5E1" }}
+            >
+              {row.value}
+              <StatusIcon status={row.status} />
+            </dd>
           </div>
         ))}
-      </div>
+      </dl>
     </div>
   );
 }
@@ -66,154 +134,76 @@ export default function WebsiteAnalysisResult() {
     );
   }
 
-  const isSafe = result.prediction === "legitimate";
-  const accent = isSafe ? "#39FF8C" : "#FF3B5C";
-  const accentDim = isSafe ? "rgba(57,255,140,0.12)" : "rgba(255,59,92,0.12)";
-
-  const categories: { label: string; section: AnalysisSection }[] = [
-    { label: "URL Analysis", section: result.urlAnalysis },
-    { label: "Domain", section: result.domainAnalysis },
-    { label: "Content", section: result.contentAnalysis },
-  ];
+  const isPhishing = result.prediction === "phishing";
+  const accent = isPhishing ? RED : GREEN;
+  const VerdictIcon = isPhishing ? ShieldAlert : ShieldCheck;
+  const groups = buildGroups(result);
 
   return (
     <div className="min-h-screen w-full bg-[#050506] flex items-center justify-center p-4 sm:p-8 font-mono">
-      <style>{`
-        @keyframes flicker {
-          0%, 96%, 100% { opacity: 1; }
-          97% { opacity: 0.25; }
-        }
-        @keyframes dotPulse {
-          0%, 100% { box-shadow: 0 0 0 0 currentColor; opacity: 1; }
-          50% { box-shadow: 0 0 0 6px transparent; opacity: 0.7; }
-        }
-        .tick-flagged { animation: flicker 3.2s ease-in-out infinite; }
-        .verdict-dot { animation: dotPulse 1.8s ease-in-out infinite; }
-        @media (prefers-reduced-motion: reduce) {
-          .tick-flagged, .verdict-dot { animation: none !important; }
-        }
-      `}</style>
-
       <div
-        className="relative w-full max-w-2xl bg-[#0A0A0C] border border-[#2E3238]"
+        className="relative w-full max-w-3xl bg-[#0A0A0C] border border-[#2E3238]"
         style={{ clipPath: "polygon(36px 0, 100% 0, 100% 100%, 0 100%, 0 36px)" }}
       >
-        <div className="hidden sm:flex absolute -right-5 top-10 bottom-10 w-4 flex-col justify-between">
-          {TICK_PATTERN.map((flagged, i) => (
-            <span
-              key={i}
-              className={`h-3 w-px mx-auto ${flagged ? "tick-flagged" : ""}`}
-              style={{ backgroundColor: flagged ? "#FF3B5C" : "#3A3F45" }}
-            />
-          ))}
-        </div>
-
-        <div className="px-7 sm:px-10 py-8 sm:py-10">
+        <div className="px-5 sm:px-10 py-8 sm:py-10">
           <button
             onClick={() => navigate("/")}
-            className="group inline-flex items-center gap-2 text-[13px] text-slate-400 hover:text-slate-100 transition-colors mb-10"
+            className="group inline-flex items-center gap-2 text-[13px] text-slate-400 hover:text-slate-100 transition-colors mb-8"
           >
             <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-            Back TO Home
+            Back to Home
           </button>
 
-          <div className="text-center mb-8">
-            <p className="text-[12px] tracking-[0.35em] text-slate-500 uppercase mb-6">
-              Website Analysis
-            </p>
+          <p className="text-[12px] tracking-[0.35em] text-slate-500 uppercase mb-4 text-center">
+            Website Analysis
+          </p>
 
-            <div className="flex items-center justify-center gap-3 mb-5">
-              <Circle
-                className="verdict-dot w-3 h-3 shrink-0"
-                style={{ color: accent, fill: accent }}
-              />
-              <span
-                className="text-[17px] sm:text-[19px] font-semibold tracking-wide"
-                style={{ color: accent }}
-              >
-                {isSafe ? "LEGITIMATE WEBSITE" : "PHISHING DETECTED"}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-center gap-8 text-[13px] text-slate-300">
-              <span>
-                Confidence:{" "}
-                <span className="font-semibold" style={{ color: accent }}>
-                  {result.confidence.toFixed(1)}%
-                </span>
-              </span>
-              <span>
-                Risk Level:{" "}
-                <span className="font-semibold" style={{ color: accent }}>
-                  {RISK_LEVEL_LABEL[result.riskLevel]}
-                </span>
-              </span>
+          <div
+            role="status"
+            className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 border px-5 py-6 mb-6 text-center"
+            style={{
+              borderColor: isPhishing ? "rgba(255,59,92,0.5)" : "rgba(57,255,140,0.45)",
+              backgroundColor: isPhishing ? "rgba(255,59,92,0.08)" : "rgba(57,255,140,0.06)",
+            }}
+          >
+            <VerdictIcon className="w-10 h-10 shrink-0" style={{ color: accent }} aria-hidden="true" />
+            <div>
+              <p className="text-[22px] sm:text-[26px] font-bold tracking-wider" style={{ color: accent }}>
+                {isPhishing ? "PHISHING WEBSITE" : "LEGITIMATE WEBSITE"}
+              </p>
+              <p className="text-[12px] text-slate-400 mt-1">
+                {isPhishing
+                  ? "Do not enter passwords, payment or personal details on this site."
+                  : "No significant phishing indicators were found."}
+              </p>
             </div>
           </div>
 
           <div className="border border-[#2E3238] px-5 py-4 mb-6">
-            <p className="text-[10px] tracking-[0.25em] text-slate-500 uppercase mb-1.5">URL</p>
+            <p className="text-[10px] tracking-[0.25em] text-slate-500 uppercase mb-1.5">Scanned URL</p>
             <p className="text-[14px] text-slate-100 break-all">{result.url}</p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-9">
-            {categories.map((cat) => {
-              const available = cat.section.available;
-              const safe = cat.section.safe;
-              const color = !available ? "#8B95A1" : safe ? "#39FF8C" : "#FF3B5C";
-              return (
-                <div
-                  key={cat.label}
-                  className="border px-4 py-3.5 flex items-center justify-between"
-                  style={{
-                    borderColor: !available
-                      ? "rgba(139,149,161,0.3)"
-                      : safe
-                        ? "rgba(57,255,140,0.35)"
-                        : "rgba(255,59,92,0.4)",
-                    backgroundColor: !available
-                      ? "rgba(139,149,161,0.05)"
-                      : safe
-                        ? accentDim.replace("0.12", "0.05")
-                        : "rgba(255,59,92,0.05)",
-                  }}
-                >
-                  <span className="text-[13px] text-slate-300">{cat.label}</span>
-                  <span className="inline-flex items-center gap-1 text-[12px] font-semibold" style={{ color }}>
-                    {!available ? (
-                      <Minus className="w-3.5 h-3.5" />
-                    ) : safe ? (
-                      <Check className="w-3.5 h-3.5" />
-                    ) : (
-                      <X className="w-3.5 h-3.5" />
-                    )}
-                    {!available ? "N/A" : safe ? "Safe" : "Unsafe"}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-
-          <div
-            className="flex items-start gap-2.5 px-4 py-3.5 mb-9 border"
-            style={{
-              borderColor: isSafe ? "rgba(57,255,140,0.25)" : "rgba(255,59,92,0.3)",
-              backgroundColor: isSafe ? "rgba(57,255,140,0.04)" : "rgba(255,59,92,0.06)",
-            }}
-          >
-            <CircleAlert className="w-4 h-4 mt-0.5 shrink-0" style={{ color: accent }} />
-            <p className="text-[13px] text-slate-300 leading-relaxed">{result.recommendation}</p>
-          </div>
+          {result.recommendation && (
+            <div
+              className="flex items-start gap-2.5 px-4 py-3.5 mb-6 border"
+              style={{
+                borderColor: isPhishing ? "rgba(255,59,92,0.3)" : "rgba(57,255,140,0.25)",
+                backgroundColor: isPhishing ? "rgba(255,59,92,0.06)" : "rgba(57,255,140,0.04)",
+              }}
+            >
+              <CircleAlert className="w-4 h-4 mt-0.5 shrink-0" style={{ color: accent }} aria-hidden="true" />
+              <p className="text-[13px] text-slate-300 leading-relaxed">{result.recommendation}</p>
+            </div>
+          )}
 
           {result.suspiciousFactors.length > 0 && (
-            <div className="mb-9">
-              <p className="text-[13px] font-semibold text-slate-200 tracking-wide mb-3">
-                Suspicious Factors
-              </p>
+            <div className="mb-8">
+              <p className="text-[13px] font-semibold text-slate-200 tracking-wide mb-3">Suspicious Factors</p>
               <ul className="space-y-1.5">
                 {result.suspiciousFactors.map((factor) => (
                   <li key={factor} className="text-[13px] text-slate-400 flex items-start gap-2">
-                    <span className="text-[#FF3B5C] mt-0.5">•</span>
+                    <TriangleAlert className="w-3.5 h-3.5 mt-0.5 shrink-0" style={{ color: RED }} aria-hidden="true" />
                     {factor}
                   </li>
                 ))}
@@ -221,13 +211,13 @@ export default function WebsiteAnalysisResult() {
             </div>
           )}
 
-          <p className="text-[13px] font-semibold text-slate-200 tracking-wide mb-4">
-            Detection Details
-          </p>
-          <div className="mb-2">
-            <SectionDetails title="URL Analysis" section={result.urlAnalysis} />
-            <SectionDetails title="Domain Analysis" section={result.domainAnalysis} />
-            <SectionDetails title="Content Analysis" section={result.contentAnalysis} />
+          <p className="text-[13px] font-semibold text-slate-200 tracking-wide mb-4">Detection Details</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+            {groups.map((group) => (
+              <div key={group.title} className={group.title === "URL" ? "md:row-span-2" : ""}>
+                <DetailGroup title={group.title} rows={group.rows} />
+              </div>
+            ))}
           </div>
 
           <div className="flex justify-center">

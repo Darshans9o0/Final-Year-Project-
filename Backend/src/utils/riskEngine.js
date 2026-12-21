@@ -5,8 +5,9 @@ const RISK_LEVELS = [
   { level: "CRITICAL", max: 100 },
 ];
 
-const ML_WEIGHT = 0.7;
-const HEURISTIC_WEIGHT = 0.3;
+const ML_WEIGHT = 0.5;
+const HEURISTIC_WEIGHT = 0.5;
+const PHISHING_THRESHOLD = 45;
 
 function levelForScore(score) {
   const found = RISK_LEVELS.find((entry) => score <= entry.max);
@@ -29,23 +30,44 @@ function recommendationFor(level, prediction) {
 }
 
 function calculateRisk({ mlResult, urlAnalysis, domainAnalysis, contentAnalysis }) {
-  const heuristicComponents = [urlAnalysis?.score, domainAnalysis?.score, contentAnalysis?.score].filter(
-    (v) => typeof v === "number" && !Number.isNaN(v)
-  );
-  const heuristicScore =
+  const heuristicComponents = [urlAnalysis, domainAnalysis, contentAnalysis]
+    .filter((section) => section && section.available !== false)
+    .map((section) => section.score)
+    .filter((v) => typeof v === "number" && !Number.isNaN(v));
+  const heuristicAverage =
     heuristicComponents.length > 0
       ? heuristicComponents.reduce((sum, v) => sum + v, 0) / heuristicComponents.length
       : 0;
+  const heuristicMax = heuristicComponents.length > 0 ? Math.max(...heuristicComponents) : 0;
+  const heuristicScore = 0.6 * heuristicMax + 0.4 * heuristicAverage;
 
   const mlScore = Math.round((mlResult?.probability ?? 0) * 100);
 
+  const domainAge = domainAnalysis?.features?.domainAgeDays;
+  const isEstablishedDomain =
+    typeof domainAge === "number" && domainAge >= 365 && urlAnalysis?.features?.isHttps && heuristicMax < 25;
+  const mlWeight = isEstablishedDomain ? 0.3 : ML_WEIGHT;
+  const heuristicWeight = isEstablishedDomain ? 0.7 : HEURISTIC_WEIGHT;
+
   const blended = mlResult?.isFallback
     ? heuristicScore
-    : ML_WEIGHT * mlScore + HEURISTIC_WEIGHT * heuristicScore;
+    : mlWeight * mlScore + heuristicWeight * heuristicScore;
 
-  const riskScore = Math.max(0, Math.min(100, Math.round(blended)));
+  let riskScore = Math.max(0, Math.min(100, Math.round(blended)));
+  if (urlAnalysis?.features?.isOfficialBrandDomain && heuristicMax < 40) {
+    riskScore = Math.min(riskScore, 20);
+  }
+
+  // Brand-spoofing signals are decisive on their own: a URL-only ML model can
+  // score a clean-looking lookalike (roblox.com.bo, 0ff1ce365.com) as low risk.
+  const f = urlAnalysis?.features || {};
+  if (f.lookalikeBrand || f.leetBrand) {
+    riskScore = Math.max(riskScore, 65);
+  } else if (f.brandDomainInPath || f.impersonationWithLure) {
+    riskScore = Math.max(riskScore, 55);
+  }
   const riskLevel = levelForScore(riskScore);
-  const prediction = riskScore >= 50 ? "phishing" : "legitimate";
+  const prediction = riskScore >= PHISHING_THRESHOLD ? "phishing" : "legitimate";
 
   return {
     riskScore,

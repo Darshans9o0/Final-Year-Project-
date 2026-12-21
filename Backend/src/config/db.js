@@ -22,9 +22,16 @@ async function connectDB() {
     return true;
   } catch (err) {
     logger.error(`Failed to connect to MongoDB: ${err.message}`);
-    logger.warn("Continuing without a database — auth and scan-history endpoints will return 503.");
+    logger.warn(
+      `Continuing without a database — auth and scan-history endpoints return 503. Retrying in ${RETRY_DELAY_MS / 1000}s.`
+    );
+    // mongoose does not retry an initial connection that failed, so keep trying
+    // in the background instead of staying disconnected until a manual restart.
+    setTimeout(connectDB, RETRY_DELAY_MS).unref();
     return false;
   }
 }
+
+const RETRY_DELAY_MS = 30000;
 
 module.exports = { connectDB };

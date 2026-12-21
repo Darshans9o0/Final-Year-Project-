@@ -1,11 +1,15 @@
 {
-  "model_version": "rf-v1-20260831",
-  "trained_at": "2026-08-31T09:54:14.133361+00:00",
+  "model_version": "hgb-v2-20261028",
+  "model_type": "HistGradientBoostingClassifier",
+  "model_file": "hgb-v2-20261028.joblib",
+  "trained_at": "2026-10-28T06:03:07.764146+00:00",
   "sklearn_version": "1.6.0",
+  "feature_version": "v2",
   "feature_names": [
     "url_length",
     "domain_length",
     "path_length",
+    "query_length",
     "num_dots_url",
     "num_dots_domain",
     "num_hyphens_url",
@@ -15,75 +19,181 @@
     "num_special_chars",
     "num_digits_url",
     "num_digits_domain",
+    "digit_ratio_url",
     "digit_ratio_domain",
     "num_subdomains",
     "num_query_params",
     "url_depth",
+    "tld_length",
+    "longest_domain_token",
+    "longest_path_token",
     "has_ip_host",
     "has_at_symbol",
     "has_double_slash_redirect",
-    "has_https",
     "has_port",
     "is_punycode",
     "is_shortener",
     "is_high_abuse_tld",
+    "is_free_hosting",
+    "brand_not_in_registered_domain",
+    "has_script_extension",
     "suspicious_keyword_count",
     "has_suspicious_keyword",
     "domain_entropy",
     "hyphen_ratio_domain"
   ],
-  "n_estimators": 300,
-  "max_depth": 20,
-  "min_samples_leaf": 2,
-  "class_weight": null,
-  "random_state": 42,
-  "dataset_size": 411244,
-  "train_size": 328995,
-  "test_size": 82249,
-  "class_counts": {
-    "legitimate": 344800,
-    "phishing": 66444
+  "label_mapping": {
+    "0": "legitimate",
+    "1": "phishing"
+  },
+  "decision_threshold": 0.7156915303244858,
+  "threshold_policy": "lowest threshold with validation FPR <= 0.02",
+  "params": {
+    "categorical_features": "from_dtype",
+    "class_weight": "balanced",
+    "early_stopping": true,
+    "interaction_cst": null,
+    "l2_regularization": 1.0,
+    "learning_rate": 0.08,
+    "loss": "log_loss",
+    "max_bins": 255,
+    "max_depth": null,
+    "max_features": 1.0,
+    "max_iter": 400,
+    "max_leaf_nodes": 63,
+    "min_samples_leaf": 20,
+    "monotonic_cst": null,
+    "n_iter_no_change": 10,
+    "random_state": 42,
+    "scoring": "loss",
+    "tol": 1e-07,
+    "validation_fraction": 0.1,
+    "verbose": 0,
+    "warm_start": false
+  },
+  "training_args": {
+    "out_dir": "C:\\Users\\Darshan\\OneDrive\\Desktop\\colg\\Final-Year-Project-\\ml-service\\model_candidates\\v2",
+    "legacy_legit_sample": 150000,
+    "include_legacy_bad": false,
+    "max_fpr": 0.02,
+    "n_estimators": 200,
+    "max_depth": 28,
+    "min_samples_leaf": 2,
+    "random_state": 42
+  },
+  "dataset_stats": {
+    "phiusiil_raw": {
+      "rows": 235795,
+      "phishing": 100945,
+      "legitimate": 134850,
+      "duplicate_urls": 425
+    },
+    "legacy_raw_used_rows": {
+      "rows": 344821,
+      "phishing": 0,
+      "legitimate": 344821
+    },
+    "legacy_cleaning": {
+      "raw_rows": 344821,
+      "after_basic_validation": 344821,
+      "after_exact_dedup": 344800,
+      "after_malformed_removed": 344799,
+      "conflicting_label_urls_removed": 0,
+      "after_normalized_dedup": 344799
+    },
+    "phiusiil_cleaning": {
+      "raw_rows": 235795,
+      "after_basic_validation": 235787,
+      "after_exact_dedup": 235362,
+      "after_malformed_removed": 235362,
+      "conflicting_label_urls_removed": 86,
+      "after_normalized_dedup": 232234
+    },
+    "combined_cleaning": {
+      "raw_rows": 382234,
+      "after_basic_validation": 382234,
+      "after_exact_dedup": 382234,
+      "after_malformed_removed": 382234,
+      "conflicting_label_urls_removed": 0,
+      "after_normalized_dedup": 381739
+    },
+    "training_rows_removed_overlapping_external_sites": 24808,
+    "final": {
+      "rows": 356931,
+      "phishing": 96307,
+      "legitimate": 260624,
+      "unique_site_groups": 242047,
+      "by_source": {
+        "legacy/legitimate": 126967,
+        "phiusiil/legitimate": 133657,
+        "phiusiil/phishing": 96307
+      }
+    }
+  },
+  "split_stats": {
+    "train": {
+      "rows": 250130,
+      "phishing": 69584,
+      "legitimate": 180546
+    },
+    "validation": {
+      "rows": 53159,
+      "phishing": 13413,
+      "legitimate": 39746
+    },
+    "test": {
+      "rows": 53642,
+      "phishing": 13310,
+      "legitimate": 40332
+    },
+    "external_openphish": {
+      "rows": 296
+    },
+    "external_hackernews": {
+      "rows": 10755
+    }
   },
   "top_features": [
     {
-      "name": "num_digits_url",
-      "importance": 0.1164
+      "name": "is_high_abuse_tld",
+      "importance": 0.1372
+    },
+    {
+      "name": "num_digits_domain",
+      "importance": 0.1352
+    },
+    {
+      "name": "num_subdomains",
+      "importance": 0.1134
+    },
+    {
+      "name": "is_free_hosting",
+      "importance": 0.1073
     },
     {
       "name": "path_length",
-      "importance": 0.1063
-    },
-    {
-      "name": "has_suspicious_keyword",
-      "importance": 0.0799
-    },
-    {
-      "name": "suspicious_keyword_count",
-      "importance": 0.0742
-    },
-    {
-      "name": "url_length",
-      "importance": 0.0643
-    },
-    {
-      "name": "num_dots_url",
-      "importance": 0.0581
+      "importance": 0.0908
     },
     {
       "name": "num_slashes_url",
-      "importance": 0.0581
+      "importance": 0.0743
     },
     {
-      "name": "num_hyphens_url",
-      "importance": 0.0539
+      "name": "tld_length",
+      "importance": 0.0461
     },
     {
-      "name": "domain_entropy",
-      "importance": 0.0446
+      "name": "longest_path_token",
+      "importance": 0.0422
     },
     {
-      "name": "url_depth",
-      "importance": 0.0436
+      "name": "longest_domain_token",
+      "importance": 0.0351
+    },
+    {
+      "name": "has_script_extension",
+      "importance": 0.027
     }
-  ]
+  ],
+  "model_size_mb": 1.3
 }

@@ -11,10 +11,7 @@
   <div class="popup">
 
     <header class="header">
-      <div class="logo">
-        🛡️
-      </div>
-
+      <div class="logo" aria-hidden="true">🛡️</div>
       <div>
         <h1>PhishCatcher</h1>
         <p>Phishing Protection</p>
@@ -23,64 +20,47 @@
 
     <div class="divider"></div>
 
+    <section id="verdict" class="verdict hidden" role="status" aria-live="polite">
+      <span id="verdictIcon" class="verdict-icon" aria-hidden="true"></span>
+      <div>
+        <div id="verdictTitle" class="verdict-title"></div>
+        <div id="verdictMessage" class="verdict-message"></div>
+      </div>
+    </section>
+
     <section class="website-section">
       <span class="label">CURRENT WEBSITE</span>
-
       <div class="url-box">
-        <span id="currentUrl">Detecting website...</span>
+        <span id="currentHost" class="url-host">Detecting website...</span>
+        <span id="currentUrl" class="url-full"></span>
       </div>
     </section>
 
-    <button id="analyzeBtn">
-      🔍 Analyze Website
+    <button id="analyzeBtn" type="button">
+      <span id="analyzeSpinner" class="spinner hidden" aria-hidden="true"></span>
+      <span id="analyzeLabel">🔍 Scan Website</span>
     </button>
 
-    <section id="resultCard" class="result-card hidden">
-
-      <div id="resultIcon" class="result-icon">
-        🛡️
-      </div>
-
-      <div id="resultTitle" class="result-title">
-        Website Status
-      </div>
-
-      <div id="resultMessage" class="result-message">
-        Analysis result will appear here.
-      </div>
-
-      <div class="meta-row">
-        <span>Risk Level</span>
-        <strong id="riskLevel" class="risk-level-badge">--</strong>
-      </div>
-
-      <div class="meta-row">
-        <span>Confidence</span>
-        <strong id="confidence">--%</strong>
-      </div>
-
-      <div class="risk-score">
-        <span>Risk Score</span>
-        <strong id="riskScore">--/100</strong>
-      </div>
-
-      <div id="recommendation" class="recommendation"></div>
-
-      <div id="reasonsSection" class="reasons-section hidden">
-        <span class="label">SUSPICIOUS FACTORS</span>
-        <ul id="reasonsList" class="reasons-list"></ul>
-      </div>
-
+    <section id="indicators" class="indicators hidden">
+      <span class="label">DETECTION INDICATORS</span>
+      <dl id="indicatorList" class="indicator-list"></dl>
     </section>
 
-    <section id="errorCard" class="error-card hidden">
-      <div class="error-icon">⚠️</div>
+    <section id="reasonsSection" class="reasons-section hidden">
+      <span class="label">SUSPICIOUS FACTORS</span>
+      <ul id="reasonsList" class="reasons-list"></ul>
+    </section>
+
+    <button id="fullAnalysisBtn" class="secondary-btn hidden" type="button">
+      View Full Analysis ↗
+    </button>
+
+    <section id="errorCard" class="error-card hidden" role="alert">
+      <div class="error-icon" aria-hidden="true">⚠️</div>
       <div id="errorMessage" class="error-message"></div>
     </section>
 
-    <div id="status" class="status">
-      Ready to scan
-    </div>
+    <div id="status" class="status">Ready to scan</div>
 
     <footer>
       <span>🛡️ Protected by PhishCatcher</span>
@@ -88,6 +68,7 @@
 
   </div>
 
+  <script src="config.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

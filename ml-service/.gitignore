@@ -4,3 +4,11 @@ __pycache__/
 .pytest_cache/
 .env
 model_trial/
+backups/
+model_candidates/
+model_candidates_train_log.txt
+data/raw/phiusiil/
+data/raw/legitphish/
+tests/e2e_report.json
+tests/e2e_full_report.json
+data/external/openphish_feed_latest.txt

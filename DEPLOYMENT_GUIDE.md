@@ -17,8 +17,10 @@ project demo/viva, not meant as a production SLA.
   ~30–60s to wake back up on the next request — the first scan after a quiet
   period will be slow. Fine for a demo, worth mentioning if someone's
   watching.
-- The trained model (`ml-service/model/random_forest.joblib`, ~170MB) is
-  tracked with **Git LFS** (already set up — see `.gitattributes`). GitHub's
+- The deployed model is `ml-service/model/hgb-v2-20261028.joblib` (~1.3MB, named in
+  `ml-service/model/metadata.json`). Every `ml-service/model/*.joblib` is tracked with
+  **Git LFS** (see `.gitattributes`), including the old 168MB v1
+  `random_forest.joblib`, which is no longer loaded but is still cloned on each deploy. GitHub's
   free LFS bandwidth is 1GB/month; each deploy that re-clones the repo counts
   against that, so it comfortably covers occasional redeploys, not
   constant ones.
@@ -65,7 +67,8 @@ Keep this connection string — it's `MONGODB_URI` in step 4.
    - **Start Command**: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
    - **Instance Type**: Free
 4. Deploy, then copy the service's URL (e.g. `https://phishcatcher-ml-service.onrender.com`).
-5. Confirm it's alive: visit `<that-url>/health` — should return `{"status":"ok","model_loaded":true,...}`.
+5. Confirm it's alive: visit `<that-url>/health` — should return `{"status":"ok","model_loaded":true,"model_version":"hgb-v2-20261028"}`.
+   Render also polls this path (`healthCheckPath` in `render.yaml`).
 
 If `model_loaded` is `false`, Render didn't pull the LFS file — check the
 build log for `git-lfs` output; if it's missing, Render's build environment
@@ -79,20 +82,30 @@ deploy after confirming the push in step 1 actually included the LFS object
 2. If configuring manually:
    - **Root Directory**: `Backend`
    - **Runtime**: Node
-   - **Build Command**: `npm install`
+   - **Build Command**: `npm ci --omit=dev`
+   - **Node version**: 22 (`NODE_VERSION`; mongoose 9 needs Node ≥ 20.19)
    - **Start Command**: `node src/server.js`
    - **Instance Type**: Free
 3. Environment variables (**Environment** tab):
    | Key | Value |
    | --- | --- |
    | `NODE_ENV` | `production` |
-   | `MONGODB_URI` | the Atlas connection string from step 2 |
+   | `MONGODB_URI` | the Atlas connection string from step 2 (the normal `mongodb+srv://` form works on Render) |
    | `ML_SERVICE_URL` | the ML service URL from step 3 (base URL, no `/predict`) |
    | `JWT_SECRET` | a long random string — generate one with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
    | `JWT_EXPIRES_IN` | `7d` |
    | `CORS_ORIGIN` | leave as `http://localhost:5173` for now — you'll update this in step 6 once the frontend has a URL |
+   | `ALLOWED_EXTENSION_IDS` | *(optional)* the published extension ID(s); when unset any `chrome-extension://` origin is allowed |
+
+   In production the backend **refuses to start without `JWT_SECRET`** and logs an error for any
+   missing `MONGODB_URI` / `ML_SERVICE_URL` / `CORS_ORIGIN`. It trusts one proxy hop
+   (`TRUST_PROXY`, default 1 in production) so rate limiting sees real client IPs on Render.
 4. Deploy, then copy this service's URL (e.g. `https://phishcatcher-backend.onrender.com`).
-5. Confirm: visit `<that-url>/api/health` — should return `{"success":true,"data":{"status":"ok",...}}`.
+5. Confirm: visit `<that-url>/api/health` — should return `{"success":true,"data":{"status":"ok","database":"connected",...}}`.
+   `"database":"disconnected"` means Atlas is unreachable (check the URI and Network Access); the
+   backend keeps retrying every 30s.
+6. Free-tier note: the first scan after the ML service has slept can exceed `ML_SERVICE_TIMEOUT_MS`
+   (8s) — that scan is scored by heuristics only (`mlModel.isFallback: true`); later scans use the model.
 
 ## 5. Deploy the frontend (Vercel)
 
@@ -101,6 +114,10 @@ deploy after confirming the push in step 1 actually included the LFS object
 3. **Root Directory**: `phishcatcher-frontend`
 4. Framework preset: Vite (auto-detected).
 5. **Environment Variables**: add `VITE_API_BASE_URL` = the backend URL from step 4.
+   The build **fails on purpose** if it is missing, so the site can never ship pointing at localhost.
+   `VITE_` values are public (bundled into the browser JS) — never put secrets in them.
+   `phishcatcher-frontend/vercel.json` rewrites all routes to `index.html`, so `/scanner`,
+   `/history` and the extension's "View Full Analysis" link work on direct visits.
 6. Deploy, then copy the resulting URL (e.g. `https://phishcatcher.vercel.app`).
 
 ## 6. Close the loop: fix CORS
@@ -110,19 +127,20 @@ Go back to the Render backend service (step 4) → Environment → set
 automatically). Without this step the deployed frontend's requests will be
 blocked by the backend's CORS policy.
 
-## 7. Point the Chrome extension at the deployed backend (optional)
+## 7. Chrome extension (automatic)
 
-The extension currently talks to `http://localhost:4500` — fine for local
-dev/demo, but if you want the *downloaded extension* to work against the
-live deployment instead of a local backend:
+No manual edits are needed. When Vercel builds the frontend, `scripts/build-extension-zip.cjs`
+packages `extension/` into `public/phishcatcher-extension.zip` with:
 
-1. In `extension/popup.js`, change `API_BASE_URL` to the backend URL from step 4.
-2. In `extension/manifest.json`, change the `host_permissions` entry to match (e.g. `"https://phishcatcher-backend.onrender.com/*"`).
-3. Run `npm run build:extension` in `phishcatcher-frontend/` to regenerate the downloadable zip.
+- `config.js` → `API_BASE_URL` = `VITE_API_BASE_URL`, `WEBSITE_URL` = Vercel's production domain
+  (override with `EXTENSION_API_BASE_URL` / `EXTENSION_WEBSITE_URL`);
+- `manifest.json` → `host_permissions` limited to that backend origin.
 
-Leave this step alone if you're fine with the extension only working while
-your local backend is running — that's still a completely valid way to
-demo it.
+On Vercel/CI the packaging step refuses to build a zip that points at localhost. The `extension/`
+folder itself keeps localhost defaults for local "Load unpacked" testing.
+
+To test the deployed extension: download the zip from the live site, unzip it, open
+`chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the unzipped folder.
 
 ## Result
 
