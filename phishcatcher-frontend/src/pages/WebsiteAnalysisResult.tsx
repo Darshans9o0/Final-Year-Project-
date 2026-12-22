@@ -4,7 +4,6 @@ import type { AnalysisDetail, AnalysisSection, ScanResult } from "../lib/api";
 
 const RED = "#FF3B5C";
 const GREEN = "#39FF8C";
-const AMBER = "#FFB020";
 const UNKNOWN = "Unknown";
 
 type Status = "flagged" | "ok" | "unknown";
@@ -136,15 +135,19 @@ export default function WebsiteAnalysisResult() {
   }
 
   const isPhishing = result.prediction === "phishing";
-  const isUnverified = !isPhishing && result.domainExists === false;
-  const accent = isPhishing ? RED : isUnverified ? AMBER : GREEN;
-  const tint = isPhishing ? "255,59,92" : isUnverified ? "255,176,32" : "57,255,140";
-  const VerdictIcon = isPhishing || isUnverified ? ShieldAlert : ShieldCheck;
-  const verdictTitle = isPhishing ? "PHISHING WEBSITE" : isUnverified ? "UNVERIFIED WEBSITE" : "LEGITIMATE WEBSITE";
-  const verdictSubtitle = isPhishing
-    ? "Do not enter passwords, payment or personal details on this site."
-    : isUnverified
-      ? "This domain does not exist, so it cannot be confirmed as safe."
+  const accent = isPhishing ? RED : GREEN;
+  const tint = isPhishing ? "255,59,92" : "57,255,140";
+  const VerdictIcon = isPhishing ? ShieldAlert : ShieldCheck;
+  const doesNotExist = result.domainExists === false;
+  const verdictTitle = doesNotExist
+    ? "WEBSITE DOES NOT EXIST"
+    : isPhishing
+      ? "PHISHING WEBSITE"
+      : "LEGITIMATE WEBSITE";
+  const verdictSubtitle = doesNotExist
+    ? "No website exists at this address. Treat the link as fake or phishing — do not trust it."
+    : isPhishing
+      ? "Do not enter passwords, payment or personal details on this site."
       : "No significant phishing indicators were found.";
   const groups = buildGroups(result);
 
@@ -186,7 +189,7 @@ export default function WebsiteAnalysisResult() {
 
           <div className="border border-[#2E3238] px-5 py-4 mb-6">
             <p className="text-[10px] tracking-[0.25em] text-slate-500 uppercase mb-1.5">Scanned URL</p>
-            <p className="text-[14px] text-slate-100 break-all">{result.url}</p>
+            <p className="text-[14px] text-slate-100 break-all">{result.inputUrl || result.url}</p>
           </div>
 
           {result.recommendation && (

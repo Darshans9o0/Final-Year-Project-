@@ -19,7 +19,7 @@ async function saveScan(userId, scanResult) {
 
   const createPromise = Scan.create({
     user: userId,
-    url: scanResult.url,
+    url: scanResult.inputUrl || scanResult.url,
     prediction: scanResult.prediction,
     confidence: scanResult.confidence,
     riskScore: scanResult.riskScore,

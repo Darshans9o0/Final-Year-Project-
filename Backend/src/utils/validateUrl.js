@@ -13,8 +13,30 @@ function validateAndNormalizeUrl(input) {
     throw new AppError("URL is too long.", 400, "INVALID_URL");
   }
 
+  // "mailto:x", "javascript:x", "tel:1" have a scheme but no "//"; reject them
+  // instead of prefixing https://. "example.com:8080" (a port) is not a scheme.
+  const bareScheme = /^([a-zA-Z][a-zA-Z\d+\-.]*):(?!\/\/)(?!\d)/.exec(candidate);
+  if (bareScheme && !/^https?$/i.test(bareScheme[1])) {
+    throw new AppError(
+      `Unsupported URL scheme "${bareScheme[1].toLowerCase()}:". Only http and https website addresses can be scanned.`,
+      400,
+      "INVALID_URL"
+    );
+  }
+
   if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(candidate)) {
     candidate = `https://${candidate}`;
+  }
+
+  // The URL parser turns "12345" or "0x7f000001" into an IPv4 address; only
+  // accept an IP when it was typed as a normal dotted or bracketed address.
+  const typedHost = (/^[a-zA-Z][a-zA-Z\d+\-.]*:\/\/(?:[^@/?#]*@)?(\[[^\]]*\]|[^/?#:]*)/.exec(candidate) || [])[1] || "";
+  if (/^[\d.]+$|^0x/i.test(typedHost) && !IPV4_RE.test(typedHost)) {
+    throw new AppError(
+      "Please enter a valid website address, for example example.com or https://example.com/login.",
+      400,
+      "INVALID_URL"
+    );
   }
 
   let urlObject;
@@ -68,6 +90,7 @@ function isIpLiteral(hostname) {
 
 // A real web host is an IP address or a dotted domain name ending in an alphabetic TLD.
 function isPlausibleHost(hostname) {
+  if (hostname === "0.0.0.0" || hostname === "[::]") return false;
   if (isIpLiteral(hostname)) return true;
   if (hostname.length > 253) return false;
   const labels = hostname.split(".");

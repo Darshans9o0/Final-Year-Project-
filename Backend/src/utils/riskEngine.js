@@ -29,9 +29,11 @@ function recommendationFor(level, prediction) {
   }
 }
 
-const UNRESOLVED_DOMAIN_MIN_SCORE = 30;
+// A domain with no DNS record is treated as phishing: links to it are typically
+// fake, typo-squatted, or point at a phishing site that was already taken down.
+const UNRESOLVED_DOMAIN_MIN_SCORE = 55;
 const UNRESOLVED_RECOMMENDATION =
-  "This domain does not exist or has no DNS record, so it cannot be confirmed as safe. It may be mistyped, fake, or a phishing site that was already taken down — do not trust links pointing to it.";
+  "No website exists at this address — the domain has no working DNS record. Links to non-existent domains are typically fake, typo-squatted, or point to a phishing site that was already taken down — do not trust or share this link.";
 
 function calculateRisk({ mlResult, urlAnalysis, domainAnalysis, contentAnalysis, domainExists }) {
   const heuristicComponents = [urlAnalysis, domainAnalysis, contentAnalysis]
@@ -70,13 +72,16 @@ function calculateRisk({ mlResult, urlAnalysis, domainAnalysis, contentAnalysis,
   } else if (f.brandDomainInPath || f.impersonationWithLure) {
     riskScore = Math.max(riskScore, 55);
   }
+  if (f.lureDomain || f.threatDomain) {
+    riskScore = Math.max(riskScore, 60);
+  }
   if (domainExists === false) {
     riskScore = Math.max(riskScore, UNRESOLVED_DOMAIN_MIN_SCORE);
   }
   const riskLevel = levelForScore(riskScore);
   const prediction = riskScore >= PHISHING_THRESHOLD ? "phishing" : "legitimate";
   const recommendation =
-    domainExists === false && prediction !== "phishing"
+    domainExists === false && riskLevel !== "CRITICAL"
       ? UNRESOLVED_RECOMMENDATION
       : recommendationFor(riskLevel, prediction);
 

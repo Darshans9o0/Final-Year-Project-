@@ -119,7 +119,8 @@ const postScan = (base, url) =>
 
 test("scan rejects invalid URLs before any analysis", async () => {
   await withServer(async (base) => {
-    for (const url of ["", "javascript:alert(1)", "ftp://example.com/file", "ewrtgtethhhty56233", "hello world", "abc.123", "http://999.1.1.1/"]) {
+    for (const url of ["", "javascript:alert(1)", "ftp://example.com/file", "ewrtgtethhhty56233", "hello world", "abc.123", "http://999.1.1.1/",
+      "12345", "0x7f000001", "http://2130706433", "mailto:a@b.com", "tel:123", "data:text/html,hi", "http://0.0.0.0", "localhost"]) {
       const res = await postScan(base, url);
       assert.ok(res.status >= 400 && res.status < 500, `${url} -> ${res.status}`);
     }
@@ -145,4 +146,24 @@ test("production config refuses to start without JWT_SECRET", () => {
   });
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /JWT_SECRET must be set in production/);
+});
+
+test("lure-word domains are flagged; lure words in subdomains of real sites are not", () => {
+  const { analyzeUrl } = require("../src/services/analysis/urlAnalyzer");
+  for (const url of ["https://security-update.com", "https://securebankinglogin.com", "https://verify-account-now.net"]) {
+    assert.ok(analyzeUrl(new URL(url)).features.lureDomain, `${url} should be a lure domain`);
+  }
+  for (const url of ["https://accounts.google.com/signin", "https://update.microsoft.com", "https://netbanking.hdfcbank.com", "https://www.bankofamerica.com"]) {
+    assert.equal(analyzeUrl(new URL(url)).features.lureDomain, null, `${url} should not be a lure domain`);
+  }
+});
+
+test("threat-word domains are flagged; known security sites are not", () => {
+  const { analyzeUrl } = require("../src/services/analysis/urlAnalyzer");
+  for (const url of ["http://malicious-site.com", "https://fake-bank.net", "https://free-scam-offer.com"]) {
+    assert.ok(analyzeUrl(new URL(url)).features.threatDomain, `${url} should be a threat domain`);
+  }
+  for (const url of ["https://www.malwarebytes.com", "https://phishtank.org", "https://www.virustotal.com", "https://www.exploit-db.com"]) {
+    assert.equal(analyzeUrl(new URL(url)).features.threatDomain, null, `${url} should not be a threat domain`);
+  }
 });

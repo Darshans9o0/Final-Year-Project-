@@ -1,4 +1,23 @@
 const dns = require("dns").promises;
+const config = require("../config");
+
+// This project's own website(s): the frontend origins the API serves (CORS_ORIGIN)
+// plus TRUSTED_SITE_HOSTS. They sit on shared hosting (vercel.app), which the
+// free-hosting rule would otherwise flag.
+const OWN_SITE_HOSTS = new Set(
+  [
+    ...config.corsOrigin.map((origin) => {
+      try {
+        return new URL(origin).hostname;
+      } catch {
+        return "";
+      }
+    }),
+    ...(process.env.TRUSTED_SITE_HOSTS || "").split(","),
+  ]
+    .map((host) => host.trim().toLowerCase())
+    .filter((host) => host && host !== "localhost")
+);
 const { validateAndNormalizeUrl, isIpLiteral } = require("../utils/validateUrl");
 const { runAnalysis } = require("./analysisService");
 const mlService = require("./mlService");
@@ -9,13 +28,19 @@ async function scanUrl(rawUrl) {
   const started = Date.now();
   const { normalizedUrl, urlObject, hostname } = validateAndNormalizeUrl(rawUrl);
 
-  const [analysis, domainExists] = await Promise.all([
+  const [analysis, quickDnsResult] = await Promise.all([
     runAnalysis({ urlObject, hostname }),
     checkDomainExists(hostname),
   ]);
+  // Domains with dead nameservers time out the quick check; the page fetcher
+  // waits for the full DNS answer, so its "could not resolve" settles it.
+  const fetchCouldNotResolve =
+    analysis.contentAnalysis.available === false &&
+    /could not resolve host|did not resolve/i.test(analysis.contentAnalysis.reason || "");
+  const domainExists = quickDnsResult === null && fetchCouldNotResolve ? false : quickDnsResult;
   if (domainExists === false) {
     analysis.suspiciousFactors.unshift(
-      "Domain does not exist (no DNS record) — the site may be fake, mistyped or already taken down"
+      "Website does not exist — the domain has no working DNS record, so no site can be reached (fake, mistyped or taken down)"
     );
   }
 
@@ -35,12 +60,22 @@ async function scanUrl(rawUrl) {
     domainExists,
   });
 
+  if (OWN_SITE_HOSTS.has(hostname)) {
+    risk.riskScore = Math.min(risk.riskScore, 5);
+    risk.riskLevel = "LOW";
+    risk.prediction = "legitimate";
+    risk.recommendation = "This is the official PhishCatcher website. It is safe to use.";
+    analysis.suspiciousFactors.length = 0;
+  }
+
   logger.info(
     `Scanned ${normalizedUrl} -> ${risk.prediction} (${risk.riskLevel}, score=${risk.riskScore}) in ${Date.now() - started}ms`
   );
 
   return {
     url: normalizedUrl,
+    // Exactly what the user typed, for display; `url` is the full form that was analysed.
+    inputUrl: rawUrl.trim(),
     scannedAt: new Date().toISOString(),
     processingTimeMs: Date.now() - started,
 

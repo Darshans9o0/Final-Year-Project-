@@ -145,6 +145,46 @@ function findLookalikeBrand(hostname) {
   });
 }
 
+const DOMAIN_LURE_WORDS = [
+  "security", "secure", "verify", "verification", "validate", "update", "confirm",
+  "account", "login", "logon", "signin", "signon", "password", "auth", "unlock",
+  "suspend", "recover", "reset", "alert", "billing", "invoice", "payment", "refund",
+  "wallet", "banking", "bank", "kyc", "otp", "support", "helpdesk", "reward", "prize", "claim",
+].sort((a, b) => b.length - a.length);
+
+// Distinct lure words in a site label; longest first, and each match is
+// consumed so "banking" is not also counted as "bank".
+function findDomainLureWords(siteLabel) {
+  let rest = siteLabel;
+  const found = [];
+  for (const word of DOMAIN_LURE_WORDS) {
+    if (rest.includes(word)) {
+      found.push(word);
+      rest = rest.split(word).join("|");
+    }
+  }
+  return found;
+}
+
+// Domains named after an attack (malicious-site.com, fake-bank.net). Real
+// security vendors use the same words, so their domains are exempt.
+const THREAT_WORDS = [
+  "malicious", "malware", "phish", "scam", "fraud", "fake", "trojan",
+  "ransom", "spyware", "keylog", "stealer", "spoof", "exploit", "hacked",
+];
+const KNOWN_SECURITY_SITES = new Set([
+  "malwarebytes.com", "malwarebytes.org", "phishtank.com", "phishtank.org", "phishing.org",
+  "scamadviser.com", "scamwatch.gov.au", "scamdetector.com", "fakespot.com",
+  "exploit-db.com", "virustotal.com", "spoofcard.com", "phishlabs.com", "antiphishing.org",
+  "malware-traffic-analysis.net", "fraud.org", "ransomware.org",
+]);
+
+function findThreatWords(siteDomain) {
+  if (KNOWN_SECURITY_SITES.has(siteDomain)) return [];
+  const label = siteDomain.split(".")[0];
+  return THREAT_WORDS.filter((word) => label.includes(word));
+}
+
 function countOccurrences(str, char) {
   return str.split(char).length - 1;
 }
@@ -301,6 +341,23 @@ function analyzeUrl(urlObject) {
     reasons.push(`URL references the brand "${impersonated}" but is not hosted on its official domain`);
   }
 
+  // A site name built from two or more lure words (security-update.com,
+  // secureloginverify.net) is a classic phishing pattern. Only the registrable
+  // name counts, so accounts.google.com or update.microsoft.com are unaffected.
+  const lureWords = features.isOfficialBrandDomain ? [] : findDomainLureWords(registrableDomain(lowerHost).split(".")[0]);
+  features.lureDomain = lureWords.length >= 2 ? lureWords : null;
+  if (features.lureDomain) {
+    score += 35;
+    reasons.push(`Domain name is made of credential-lure words (${lureWords.join(" + ")}), a common phishing pattern`);
+  }
+
+  const threatWords = features.isOfficialBrandDomain ? [] : findThreatWords(registrableDomain(lowerHost));
+  features.threatDomain = threatWords.length > 0 ? threatWords : null;
+  if (features.threatDomain) {
+    score += 35;
+    reasons.push(`Domain name contains threat-related words (${threatWords.join(", ")})`);
+  }
+
   features.pathDepth = urlObject.pathname.split("/").filter(Boolean).length;
   features.queryParamCount = Array.from(urlObject.searchParams.keys()).length;
 
@@ -322,6 +379,8 @@ function analyzeUrl(urlObject) {
       { label: "Suspicious Keywords", value: matchedKeywords.length ? matchedKeywords.join(", ") : "None", flagged: matchedKeywords.length > 0 },
       { label: "Free Hosting", value: features.isFreeHosting ? "Yes" : "No", flagged: features.isFreeHosting },
       { label: "Brand Impersonation", value: impersonated ? impersonated : "None", flagged: Boolean(impersonated) },
+      { label: "Lure-Word Domain", value: features.lureDomain ? features.lureDomain.join(" + ") : "No", flagged: Boolean(features.lureDomain) },
+      { label: "Threat Words in Domain", value: features.threatDomain ? features.threatDomain.join(", ") : "None", flagged: Boolean(features.threatDomain) },
       { label: "TLD Reputation", value: features.isHighAbuseTld ? `High-risk (.${tld})` : "Normal", flagged: features.isHighAbuseTld },
     ],
   };

@@ -9,8 +9,8 @@ function validateRegistration(body) {
   if (typeof email !== "string" || !EMAIL_RE.test(email.trim())) {
     throw new AppError("A valid email address is required.", 400, "INVALID_EMAIL");
   }
-  if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
-    throw new AppError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`, 400, "WEAK_PASSWORD");
+  if (typeof password !== "string" || password.trim().length < MIN_PASSWORD_LENGTH) {
+    throw new AppError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters (not counting spaces).`, 400, "WEAK_PASSWORD");
   }
   if (name !== undefined && name !== null && typeof name !== "string") {
     throw new AppError("Name must be a string.", 400, "INVALID_NAME");

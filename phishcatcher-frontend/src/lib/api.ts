@@ -39,6 +39,8 @@ export interface ScanResult {
   url: string;
   scannedAt: string;
   processingTimeMs: number;
+  /** The address exactly as the user typed it (shown on screen); `url` is the full analysed form. */
+  inputUrl?: string;
   prediction: Verdict;
   /** false when the domain has no DNS record; null when the check was inconclusive. */
   domainExists?: boolean | null;

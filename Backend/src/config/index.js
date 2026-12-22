@@ -70,7 +70,7 @@ const config = {
 
   rateLimit: {
     windowMs: toInt(process.env.RATE_LIMIT_WINDOW_MS, 60000),
-    max: toInt(process.env.RATE_LIMIT_MAX, 30),
+    max: toInt(process.env.RATE_LIMIT_MAX, 60),
   },
 
   mongodb: {
